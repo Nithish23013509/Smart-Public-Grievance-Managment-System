@@ -1,0 +1,340 @@
+.civic-landing :is(.top-gov-banner__inner, .public-header__inner, .public-footer__grid, .public-footer__bottom .container) {
+  width: 100%;
+  max-width: 1200px;
+  padding-inline: 1.5rem;
+}
+
+.civic-landing .top-gov-banner {
+  padding-block: 0.45rem;
+  background: #151827;
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.75rem;
+}
+
+.civic-landing :is(.top-gov-banner__inner, .top-gov-banner__contact, .public-header__inner, .gov-brand, .public-nav, .public-footer__brand),
+.civic-landing .top-gov-banner__contact :is(span, a),
+.civic-landing .public-footer :is(span, a) {
+  display: flex;
+  align-items: center;
+}
+
+.civic-landing :is(.top-gov-banner__inner, .public-header__inner) {
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.civic-landing .top-gov-banner__contact {
+  gap: 1.25rem;
+}
+
+.civic-landing .top-gov-banner__contact :is(span, a) {
+  gap: 0.35rem;
+}
+
+.civic-landing .top-gov-banner__contact a {
+  color: inherit;
+}
+
+.civic-landing .flag-stripe {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+}
+
+.civic-landing .flag-stripe .band-red {
+  flex: 1;
+  background: var(--color-primary);
+}
+
+.civic-landing .flag-stripe .band-gold {
+  flex: 1;
+  background: var(--color-secondary);
+}
+
+.civic-landing .flag-stripe::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 45%), transparent);
+  content: '';
+  animation: landing-stripe-sheen 4.5s ease-in-out infinite;
+}
+
+.civic-landing .public-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--color-border);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 12px 28px rgb(20 24 39 / 5%);
+  backdrop-filter: blur(14px);
+}
+
+.civic-landing .civic-skip:focus {
+  z-index: 31;
+}
+
+.civic-landing .gov-brand {
+  gap: 0.75rem;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.civic-landing .gov-brand:hover {
+  text-decoration: none;
+}
+
+.civic-landing .official-seal {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, rgb(250 221 104 / 95%), rgb(244 192 34 / 90%) 32%, transparent 33%),
+    linear-gradient(135deg, var(--color-primary-light), var(--color-primary-dark));
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(166 20 22 / 28%);
+  animation: landing-seal-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.civic-landing .gov-brand__title {
+  color: var(--color-primary-dark);
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.civic-landing .gov-brand__subtitle {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.civic-landing .public-nav {
+  gap: 1.25rem;
+}
+
+.civic-landing .public-nav a:not(.btn) {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.civic-landing .public-nav a:not(.btn):hover {
+  color: var(--color-primary);
+}
+
+.civic-landing .public-nav .btn {
+  position: relative;
+  min-height: 0;
+  padding: 0.7rem 1.4rem;
+  overflow: hidden;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: inherit;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.civic-landing .public-nav .btn::after {
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgb(255 255 255 / 28%), transparent);
+  content: '';
+  transform: skewX(-18deg);
+  transition: left 0.55s ease;
+}
+
+.civic-landing .public-nav .btn:hover::after {
+  left: 125%;
+}
+
+.civic-landing .public-nav .btn-outline {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.civic-landing .public-nav .btn-outline:hover {
+  border-color: var(--color-primary);
+  background: rgb(166 20 22 / 4%);
+  color: var(--color-primary);
+}
+
+.civic-landing .public-nav .btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary) 50%, var(--color-primary-dark));
+  background-size: 200% auto;
+  color: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 4%);
+}
+
+.civic-landing .public-nav .btn-primary:hover {
+  background-position: right center;
+  box-shadow: 0 8px 20px rgb(166 20 22 / 35%);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.civic-landing .public-footer {
+  margin-top: auto;
+  background: #151827;
+  color: #aeb7c7;
+}
+
+.civic-landing .public-footer__grid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.7fr 1fr;
+  gap: 2rem;
+  padding-block: 2.6rem;
+}
+
+.civic-landing .public-footer__grid > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.civic-landing .public-footer__brand {
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+  color: #fff;
+  font-weight: 800;
+}
+
+.civic-landing .public-footer p {
+  max-width: 420px;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.civic-landing .public-footer h4 {
+  margin-bottom: 0.75rem;
+  color: #fff;
+  font: 700 0.85rem / 1.6 var(--font-family);
+  letter-spacing: normal;
+}
+
+.civic-landing .public-footer :is(a, span) {
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+  color: #aeb7c7;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.civic-landing .public-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.civic-landing :is(.public-footer, .top-gov-banner) a:focus-visible {
+  outline-color: var(--color-secondary);
+}
+
+.civic-landing :is(.public-footer, .top-gov-banner) svg {
+  flex-shrink: 0;
+}
+
+.civic-landing .public-footer__bottom {
+  padding-block: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@keyframes landing-stripe-sheen {
+  0%, 35% { transform: translateX(-100%); }
+  58%, 100% { transform: translateX(100%); }
+}
+
+@keyframes landing-seal-rise {
+  from { opacity: 0; transform: translateY(8px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 992px) {
+  .civic-landing .public-footer__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .civic-landing .public-header {
+    position: static;
+  }
+
+  .civic-landing :is(.public-header__inner, .public-nav, .top-gov-banner__inner, .top-gov-banner__contact) {
+    flex-wrap: wrap;
+  }
+
+  .civic-landing .public-header__inner {
+    align-items: flex-start;
+  }
+
+  .civic-landing .public-nav {
+    width: 100%;
+    gap: 0.8rem;
+  }
+
+  .civic-landing .public-nav .btn {
+    flex: 1 1 130px;
+  }
+}
+
+@media (max-width: 576px) {
+  .civic-landing .public-header__inner {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .civic-landing .public-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.75rem;
+    text-align: center;
+  }
+
+  .civic-landing .public-nav a:not(.btn) {
+    grid-column: span 2;
+  }
+
+  .civic-landing .public-nav .btn {
+    grid-column: span 3;
+    padding-inline: 0.5rem;
+  }
+
+  .civic-landing :is(.top-gov-banner__inner, .top-gov-banner__contact) {
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .civic-landing .top-gov-banner__inner {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .civic-landing .flag-stripe::after,
+  .civic-landing .official-seal {
+    animation: none;
+  }
+
+  .civic-landing .flag-stripe::after {
+    display: none;
+  }
+}

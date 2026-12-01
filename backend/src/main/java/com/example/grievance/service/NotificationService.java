@@ -1,13 +1,18 @@
 package com.example.grievance.service;
 
+import com.example.grievance.dto.NotificationResponse;
 import com.example.grievance.entity.Complaint;
 import com.example.grievance.entity.Notification;
 import com.example.grievance.entity.User;
 import com.example.grievance.entity.enums.ComplaintStatus;
+import com.example.grievance.exception.ResourceNotFoundException;
 import com.example.grievance.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -15,6 +20,25 @@ import org.springframework.stereotype.Service;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+
+    @Transactional(readOnly = true)
+    public Page<NotificationResponse> getNotifications(Long userId, Pageable pageable) {
+        return notificationRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId, pageable)
+                .map(NotificationResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public long getUnreadCount(Long userId) {
+        return notificationRepository.countByUserIdAndIsReadFalse(userId);
+    }
+
+    @Transactional
+    public NotificationResponse markAsRead(Long userId, Long notificationId) {
+        Notification notification = notificationRepository.findByIdAndUserId(notificationId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Notification not found"));
+        notification.setRead(true);
+        return NotificationResponse.from(notification);
+    }
 
     public void notifyComplaintSubmitted(Complaint complaint) {
         createNotification(

@@ -1,23 +1,27 @@
 import api from './api';
 
-// For phase 1, Notification APIs are largely in the database but the REST controller isn't built yet in step 5
-// Mocking the responses so the UI works until the backend endpoints are added
+const timeout = 8_000;
+
+const notificationData = ({ data: response }) => {
+  if (!response?.success) throw new Error(response?.message || 'Notification request failed');
+  return response.data;
+};
 
 const notificationService = {
-  getMyNotifications: async () => {
-    // TODO: return await api.get('/notifications');
-    return {
-      success: true,
-      data: [
-        { id: 1, title: 'Welcome', message: 'Welcome to Smart Grievance System', isRead: false, createdAt: new Date().toISOString() }
-      ]
-    };
+  getMyNotifications: async (page, signal) => {
+    const response = await api.get('/notifications', { params: { page, size: 15 }, signal, timeout });
+    return notificationData(response);
+  },
+
+  getUnreadCount: async (signal) => {
+    const response = await api.get('/notifications/unread-count', { signal, timeout });
+    return notificationData(response);
   },
 
   markAsRead: async (id) => {
-    // TODO: return await api.put(`/notifications/${id}/read`);
-    return { success: true };
-  }
+    const response = await api.put(`/notifications/${id}/read`, null, { timeout });
+    return notificationData(response);
+  },
 };
 
 export default notificationService;

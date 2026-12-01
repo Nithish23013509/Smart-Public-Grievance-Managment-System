@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Building2 } from 'lucide-react';
 import departmentService from '../../services/departmentService';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import './admin.css';
 
 const AdminDepartments = () => {
   const [departments, setDepartments] = useState([]);
@@ -9,51 +11,54 @@ const AdminDepartments = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchDepartments = async () => {
-      try { const r = await departmentService.getDepartments(); if (r.success) setDepartments(r.data); }
-      catch (err) { setError('Failed to load departments'); }
-      finally { setLoading(false); }
-    };
-    fetchDepartments();
+    let active = true;
+    departmentService.getDepartments()
+      .then(response => {
+        if (!response.success) throw new Error('Could not load departments');
+        if (active) setDepartments(response.data);
+      })
+      .catch(() => { if (active) setError('Could not load departments.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  if (loading) return <LoadingSpinner />;
-
   return (
-    <div>
-      <div style={{ marginBottom: '1.75rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-text)' }}>Department Management</h1>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginTop: '0.15rem' }}>Government departments in the system</p>
-      </div>
-      <ErrorMessage message={error} />
-      
-      <div className="card">
-        <div style={{ overflowX: 'auto' }}>
-          <table>
-            <thead>
-              <tr><th>ID</th><th>Department Name</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {departments.map(d => (
-                <tr key={d.id}>
-                  <td style={{ fontWeight: 600 }}>#{d.id}</td>
-                  <td>{d.name}</td>
-                  <td>
-                    <span style={{
-                      display: 'inline-flex', padding: '0.2rem 0.65rem', borderRadius: '9999px',
-                      fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em',
-                      background: '#d1fae5', color: '#065f46'
-                    }}>Active</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <div className="admin-view">
+      <header className="page-heading">
+        <div className="page-heading-copy">
+          <h1>Departments</h1>
+          <p>Browse government departments in the complaint assignment directory.</p>
         </div>
-        <p style={{ marginTop: '1.25rem', color: 'var(--color-text-muted)', fontSize: '0.8rem', fontStyle: 'italic' }}>
-          Full department management capabilities will be available in Phase 2.
-        </p>
-      </div>
+      </header>
+      <ErrorMessage message={error} />
+      <section className="card admin-table-card" aria-labelledby="admin-departments-title" aria-busy={loading}>
+        <div className="admin-section-heading">
+          <h2 className="section-title" id="admin-departments-title">Department directory</h2>
+          {!loading && !error && <span className="admin-count">{departments.length} {departments.length === 1 ? 'department' : 'departments'}</span>}
+        </div>
+        {loading ? <LoadingSpinner /> : !error && (
+          departments.length ? (
+            <div className="data-table-scroll" role="region" aria-label="Department directory table" tabIndex={0}>
+              <table className="admin-table admin-directory-table">
+                <thead><tr><th scope="col">Department</th><th scope="col">Code</th></tr></thead>
+                <tbody>
+                  {departments.map(department => (
+                    <tr key={department.id}>
+                      <th scope="row">
+                        <span className="admin-directory-name">
+                          <span className="admin-icon-tile"><Building2 size={19} aria-hidden="true" /></span>
+                          <span><strong>{department.name}</strong><small>#{department.id}</small></span>
+                        </span>
+                      </th>
+                      <td>{department.code ? <span className="admin-count">{department.code}</span> : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="empty-state"><Building2 size={25} aria-hidden="true" /><p>No departments are listed.</p></div>
+        )}
+      </section>
     </div>
   );
 };

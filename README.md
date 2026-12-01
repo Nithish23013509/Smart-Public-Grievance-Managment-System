@@ -347,10 +347,28 @@ mvn spring-boot:run
 ### 4. Start the NLP Service
 
 ```bash
-cd nlp-service
+cd ai-department-recommendation
 pip install -r requirements.txt
-python app.py
+python ml/app.py
 ```
+
+### Early warning prediction
+
+Open **Administrator Portal → Early Warnings** to see which district and complaint-category groups are at risk of a surge over the next seven days. The page uses the last 28 complete days of report counts and evaluates groups with at least one report during that period. A future week qualifies as a surge when it reaches at least three reports and at least 1.5 times the preceding four-week average. The dashboard lists groups with an XGBoost score of 0.65 or higher.
+
+The counts represent submitted reports, including reports linked as duplicates. New complaints retain their submission category for forecasting. Older complaints without a saved submission category use their recorded category.
+
+If the forecast model is unavailable, the page shows observed spikes using the last complete week against the preceding three-week average and the same surge multiplier and minimum count. Forecasts and observed spikes require at least 28 days of history. Refreshing the page recomputes the results from the current complaint data.
+
+To train the model from real complaint history, download the CSV using **Export daily counts**. The export contains up to 365 complete days of counts and uses district and category IDs. It contains no complaint text or citizen identifiers.
+
+```bash
+cd ai-department-recommendation
+python -m pip install -r requirements.txt
+python ml/train_early_warning.py /path/to/complaint-counts.csv
+```
+
+Training requires at least 70 days of history and both surge and non-surge examples in the earlier training period and the later holdout period. The command reports holdout precision, recall, F1, and average precision, along with a previous-week baseline for comparison. Review these results for your data before enabling the forecast. The script writes `ml/early_warning_model.ubj`. Restart the Python service after training or replacing the model. For Docker, rebuild the ML image with the model file in place using `docker compose up -d --build ml-service`. A custom model location can be set with `EARLY_WARNING_MODEL_PATH` in the Python service environment.
 
 ---
 
@@ -450,7 +468,6 @@ Possible future improvements include:
 * 🧑‍💼 Officer assignment and workload management
 * 📷 Image-based issue classification
 * 🗣️ Multilingual voice support
-* 📊 Predictive analysis of recurring civic issues
 
 ---
 

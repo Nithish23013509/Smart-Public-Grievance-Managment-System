@@ -7,11 +7,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.svg', 'civic-street.webp'],
       manifest: {
         name: 'Smart Public Grievance Management System',
         short_name: 'SmartGrievance',
-        description: 'Official Government Portal for Public Grievances',
+        description: 'Report local civic issues and track public complaints.',
         theme_color: '#a61416',
         background_color: '#ffffff',
         display: 'standalone',

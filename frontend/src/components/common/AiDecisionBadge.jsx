@@ -1,23 +1,23 @@
-import React from 'react';
+import { Check, CircleAlert, CircleHelp } from 'lucide-react';
 
-const DECISION_MAP = {
-  AUTO_RECOMMENDED: { label: 'Auto Recommended', className: 'badge-ai-auto', icon: '✓' },
-  REVIEW_REQUIRED: { label: 'Review Required', className: 'badge-ai-review', icon: '⚠' },
-  LOW_CONFIDENCE: { label: 'Low Confidence', className: 'badge-ai-low', icon: '!' },
-  AUTO_RECOMMENDED_REVIEWED: { label: 'Reviewed', className: 'badge-ai-auto', icon: '✓' },
-  REVIEW_REQUIRED_REVIEWED: { label: 'Reviewed', className: 'badge-ai-auto', icon: '✓' },
-  LOW_CONFIDENCE_REVIEWED: { label: 'Reviewed', className: 'badge-ai-auto', icon: '✓' },
+const reviewed = { label: 'Reviewed', className: 'badge-ai-auto', icon: Check };
+const decisions = {
+  AUTO_RECOMMENDED: { label: 'Auto recommended', className: 'badge-ai-auto', icon: Check },
+  REVIEW_REQUIRED: { label: 'Review required', className: 'badge-ai-review', icon: CircleAlert },
+  LOW_CONFIDENCE: { label: 'Low confidence', className: 'badge-ai-low', icon: CircleAlert },
+  AUTO_RECOMMENDED_REVIEWED: reviewed,
+  REVIEW_REQUIRED_REVIEWED: reviewed,
+  LOW_CONFIDENCE_REVIEWED: reviewed,
 };
 
 const AiDecisionBadge = ({ decision }) => {
   if (!decision) return null;
-  const config = DECISION_MAP[decision] || { label: decision, className: 'badge-ai-fallback', icon: '?' };
-
-  return (
-    <span className={`badge ${config.className}`}>
-      {config.icon} {config.label}
-    </span>
-  );
+  const { label, className, icon: Icon } = decisions[decision] || {
+    label: decision.replaceAll('_', ' ').toLowerCase(),
+    className: 'badge-ai-fallback',
+    icon: CircleHelp,
+  };
+  return <span className={`badge ${className}`}><Icon size={13} aria-hidden="true" />{label}</span>;
 };
 
 export default AiDecisionBadge;

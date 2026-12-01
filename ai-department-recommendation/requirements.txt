@@ -7,3 +7,5 @@ matplotlib
 Flask
 gunicorn
 sentence-transformers
+xgboost-cpu==3.2.0; platform_system == "Windows" or (platform_system == "Linux" and platform_machine == "x86_64")
+xgboost==3.2.0; platform_system != "Windows" and (platform_system != "Linux" or platform_machine != "x86_64")

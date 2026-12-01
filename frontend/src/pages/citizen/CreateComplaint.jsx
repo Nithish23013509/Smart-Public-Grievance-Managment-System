@@ -4,7 +4,7 @@ import React, {
   useRef,
   useCallback
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import complaintService from '../../services/complaintService';
 import locationService from '../../services/locationService';
@@ -12,24 +12,25 @@ import speechService from '../../services/speechService';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import AiDecisionBadge from '../../components/common/AiDecisionBadge';
 import ConfidenceMeter from '../../components/common/ConfidenceMeter';
-import { ArrowLeft, ArrowRight, ClipboardList, Upload, Sparkles, CheckCircle2, Mic, MicOff, Loader2, AlertTriangle, ExternalLink, RefreshCw, Layers } from 'lucide-react';
+import { ArrowRight, ClipboardList, Upload, Sparkles, CheckCircle2, Mic, MicOff, Loader2, AlertTriangle, ExternalLink, Layers, MapPin } from 'lucide-react';
 import ComplaintLocationMap from '../../components/complaint/ComplaintLocationMap';
+import StatusBadge from '../../components/common/StatusBadge';
+import { ComplaintFields, ComplaintHeading } from './ComplaintWorkspace';
 
 const CreateComplaint = () => {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
-  title: '',
-  description: '',
-  districtId: '',
-  revenueDivisionName: '',
-  talukName: '',
-  localBodyName: '',
-  locationAddress: '',
-  latitude: '',
-  longitude: ''
-});
+    title: '',
+    description: '',
+    districtId: '',
+    revenueDivisionName: '',
+    talukName: '',
+    localBodyName: '',
+    locationAddress: '',
+    latitude: '',
+    longitude: '',
+  });
   const [image, setImage] = useState(null);
   const [districts, setDistricts] = useState([]);
   const [successData, setSuccessData] = useState(null);
@@ -41,6 +42,8 @@ const CreateComplaint = () => {
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [duplicateCheckError, setDuplicateCheckError] = useState('');
   const mediaRecorderRef = useRef(null);
+  const formRef = useRef(null);
+  const receiptHeadingRef = useRef(null);
   const audioChunksRef = useRef([]);
 
   useEffect(() => {
@@ -48,10 +51,17 @@ const CreateComplaint = () => {
       try {
         const distRes = await locationService.getDistricts();
         if (distRes.success) setDistricts(distRes.data);
-      } catch (err) { /* silently fail – districts load is non-critical for form display */ }
+        else setError('Failed to load districts. Refresh the page to try again.');
+      } catch {
+        setError('Failed to load districts. Refresh the page to try again.');
+      }
     };
     loadReferenceData();
   }, []);
+
+  useEffect(() => {
+    if (successData) receiptHeadingRef.current?.focus();
+  }, [successData]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -62,11 +72,15 @@ const CreateComplaint = () => {
   };
 
   const handleImageChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      if (file.size > 5 * 1024 * 1024) { setError('Image size should be less than 5MB'); e.target.value = null; return; }
-      setImage(file);
+    const file = e.target.files?.[0] || null;
+    if (file && file.size > 5 * 1024 * 1024) {
+      setImage(null);
+      setError('Choose an image no larger than 5 MB.');
+      e.target.value = '';
+      return;
     }
+    setImage(file);
+    setError('');
   };
 
   const handleMicClick = async () => {
@@ -154,6 +168,11 @@ const CreateComplaint = () => {
   const handleSubmit = async (e, forceSubmit = false, linkedDuplicateOfId = null) => {
     if (e) e.preventDefault();
     setError('');
+    if (forceSubmit && formRef.current && !formRef.current.checkValidity()) {
+      setShowDuplicateModal(false);
+      requestAnimationFrame(() => formRef.current?.reportValidity());
+      return;
+    }
 
     const complaintData = {
       title: formData.title,
@@ -169,7 +188,7 @@ const CreateComplaint = () => {
     };
 
     // Pre-submission duplicate check
-    if (!forceSubmit && !duplicateCheckResult) {
+    if (!forceSubmit) {
       setLoading(true);
       const foundDuplicates = await performDuplicateCheck(complaintData, true);
       setLoading(false);
@@ -192,6 +211,8 @@ const CreateComplaint = () => {
       if (response.success) {
         setShowDuplicateModal(false);
         setSuccessData(response.data);
+      } else {
+        setError(response.message || 'Failed to submit complaint.');
       }
     } catch (err) {
       const message = err.response?.data?.message || err.response?.data?.fieldErrors || 'Failed to submit complaint';
@@ -199,63 +220,6 @@ const CreateComplaint = () => {
       setError(errStr);
     } finally { setLoading(false); }
   };
-
-  // ——— Success Modal ———
-  if (successData) {
-    return (
-      <div className="modal-overlay" onClick={() => navigate(`/citizen/complaints/${successData.id}`)}>
-        <div className="modal-content" onClick={e => e.stopPropagation()}>
-          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-            <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#d1fae5', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-              <CheckCircle2 size={28} color="#059669" />
-            </div>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-text)' }}>Complaint Submitted!</h2>
-            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
-              Your grievance has been registered and the AI has automatically routed it.
-            </p>
-          </div>
-
-          <div style={{ background: '#f8f9fb', borderRadius: 'var(--radius-lg)', padding: '1.25rem', marginBottom: '1.25rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <div>
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.15rem' }}>Complaint No.</div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-primary)' }}>{successData.complaintNumber}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.15rem' }}>Status</div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{successData.status}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.15rem' }}>AI Category</div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{successData.categoryName || '—'}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.15rem' }}>AI Department</div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{successData.departmentName || '—'}</div>
-              </div>
-            </div>
-
-            <div style={{ marginTop: '1rem' }}>
-              <ConfidenceMeter confidence={successData.aiConfidence} />
-            </div>
-            <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>AI Decision:</span>
-              <AiDecisionBadge decision={successData.aiDecision} />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button className="btn btn-outline" style={{ flex: 1 }} onClick={() => navigate('/citizen/complaints')}>
-              My Complaints
-            </button>
-            <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => navigate(`/citizen/complaints/${successData.id}`)}>
-              View Details <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const handleLocationDetailsDetected = useCallback(async ({ district: districtName, taluk, localBody, revenueDivision }) => {
     try {
@@ -299,386 +263,226 @@ const CreateComplaint = () => {
     }));
   }, []);
 
-  // ——— Form ———
+  if (successData) {
+    return (
+      <div className="case-workspace complaint-confirmation">
+        <section className="card case-detail-card" aria-labelledby="complaint-confirmation-title">
+          <span className="case-icon"><CheckCircle2 size={24} aria-hidden="true" /></span>
+          <h1 id="complaint-confirmation-title" ref={receiptHeadingRef} tabIndex={-1}>Complaint submitted</h1>
+          <p className="case-muted">Save your complaint number to find the report and follow its progress.</p>
+          <div className="complaint-receipt">
+            <ComplaintFields fields={[
+              ['Complaint number', successData.complaintNumber],
+              ['Status', <StatusBadge status={successData.status} />],
+              ['Category', successData.categoryName],
+              ['Department', successData.departmentName],
+            ]} />
+            {successData.aiDecision && (
+              <div className="complaint-receipt-ai">
+                <AiDecisionBadge decision={successData.aiDecision} />
+                <ConfidenceMeter confidence={successData.aiConfidence} />
+              </div>
+            )}
+          </div>
+          <div className="page-actions">
+            <Link to="/citizen/complaints" className="btn btn-outline">My complaints</Link>
+            <Link to={`/citizen/complaints/${successData.id}`} className="btn btn-primary">
+              View complaint <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const checkSimilar = () => {
+    if (formData.description.trim().length < 10) {
+      setError('Enter at least 10 characters in the description before checking.');
+      return;
+    }
+    setError('');
+    performDuplicateCheck(formData, true);
+  };
+
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', paddingBottom: '2rem' }}>
-      {/* Mobile header */}
-      <div className="mobile-only">
-        <div className="mobile-hero" style={{ paddingBottom: '2rem', marginBottom: '1rem' }}>
-          <h1 style={{ fontSize: '1.4rem' }}>Submit Grievance</h1>
-          <p>AI will route your complaint to the right department.</p>
-        </div>
-      </div>
+    <div className="case-workspace">
+      <ComplaintHeading
+        back="/citizen/dashboard"
+        backLabel="Citizen dashboard"
+        title="Submit a complaint"
+        subtitle="Describe the issue and identify where it happened so it can be routed for review."
+      />
 
-      {/* Desktop header */}
-      <div className="desktop-hero">
-        <div style={{ marginBottom: '1rem' }}>
-          <button className="btn btn-ghost" onClick={() => navigate(-1)} style={{ padding: '0.3rem 0' }}>
-            <ArrowLeft size={16} /> Back to Dashboard
-          </button>
-        </div>
-
-        {/* Premium Hero Banner */}
-        <div style={{
-          background: 'linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '2.5rem',
-          color: '#fff',
-          marginBottom: '2rem',
-          position: 'relative',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-primary)'
-        }}>
-          <div style={{ position: 'absolute', top: '-20px', right: '-20px', opacity: 0.1, transform: 'rotate(15deg)' }}>
-            <Sparkles size={160} />
-          </div>
-          
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <h1 style={{ fontSize: '2.2rem', fontWeight: 800, marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
-              Submit New Grievance
-            </h1>
-            <p style={{ fontSize: '1.05rem', color: 'rgba(255,255,255,0.85)', maxWidth: '500px', lineHeight: 1.5, marginBottom: '1rem' }}>
-              Fill in the details below. Our AI will automatically categorize your issue and route it to the correct government department.
-            </p>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', padding: '0.4rem 0.8rem', borderRadius: 'var(--radius-md)', fontSize: '0.8rem', fontWeight: 600 }}>
-              <Sparkles size={14} /> AI Smart Routing Enabled
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <ErrorMessage message={error} />
-
-        <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="form-group col-span-2">
-              <label className="form-label">Complaint Title *</label>
-              <input type="text" name="title" className="form-control" placeholder="Brief summary of the issue"
+      <ErrorMessage message={error} />
+      <div className="complaint-create-grid">
+        <form ref={formRef} onSubmit={handleSubmit} className="case-detail-stack">
+          <section className="card case-detail-card" aria-labelledby="complaint-issue-heading">
+            <h2 id="complaint-issue-heading"><ClipboardList size={19} aria-hidden="true" /> Issue details</h2>
+            <div className="form-group">
+              <label className="form-label" htmlFor="complaint-title">Complaint title</label>
+              <input id="complaint-title" type="text" name="title" className="form-control" placeholder="For example, a streetlight is out on Lake Road"
                 value={formData.title} onChange={handleChange} required minLength={5} maxLength={150} />
             </div>
-            <div className="form-group col-span-2">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <label className="form-label" style={{ marginBottom: 0 }}>Description *</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <select
-                    value={speechLang}
-                    onChange={(e) => setSpeechLang(e.target.value)}
-                    disabled={isRecording || isTranscribing}
-                    style={{
-                      padding: '0.55rem 0.8rem',
-                      borderRadius: 'var(--radius-lg)',
-                      border: '1.5px solid var(--color-border, #cbd5e1)',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      background: 'var(--color-surface, #ffffff)',
-                      color: 'var(--color-text, #1e293b)',
-                      cursor: 'pointer',
-                      outline: 'none',
-                    }}
-                    title="Select voice input language"
-                  >
-                    <option value="ta">🇮🇳 தமிழ் (Tamil)</option>
-                    <option value="en">🌐 English</option>
+            <div className="form-group complaint-description-field">
+              <label className="form-label" htmlFor="complaint-description">Description</label>
+              <textarea id="complaint-description" name="description" className="form-control" rows={5}
+                placeholder="What happened, when did it start, and who is affected?"
+                value={formData.description} onChange={handleChange} required minLength={10} />
+              <div className="complaint-compose-tools">
+                <div className="complaint-voice-tools">
+                  <select className="form-control" aria-label="Voice input language" value={speechLang}
+                    onChange={event => setSpeechLang(event.target.value)} disabled={isRecording || isTranscribing}>
+                    <option value="ta">தமிழ் (Tamil)</option>
+                    <option value="en">English</option>
                   </select>
-                  <button
-                    type="button"
-                    onClick={handleMicClick}
-                    disabled={isTranscribing}
-                    title={isRecording ? 'Stop recording' : 'Record voice'}
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                      padding: '0.6rem 1.2rem', borderRadius: 'var(--radius-lg)',
-                      border: isRecording ? '2px solid var(--color-error)' : '2px solid var(--color-primary)',
-                      background: isRecording ? 'rgba(197,48,48,0.1)' : 'var(--color-primary)',
-                      color: isRecording ? 'var(--color-error)' : '#ffffff',
-                      cursor: isTranscribing ? 'wait' : 'pointer',
-                      fontSize: '0.95rem', fontWeight: 700, fontFamily: 'inherit',
-                      transition: 'var(--transition)',
-                      boxShadow: isRecording ? 'none' : 'var(--shadow-sm)',
-                      animation: isRecording ? 'mic-pulse 1.5s ease-in-out infinite' : 'none',
-                    }}
-                  >
-                    {isTranscribing ? (
-                      <><Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> Transcribing...</>
-                    ) : isRecording ? (
-                      <><MicOff size={18} /> Stop Recording</>
-                    ) : (
-                      <><Mic size={18} /> Voice Input</>
-                    )}
+                  <button type="button" className={`btn ${isRecording ? 'btn-primary' : 'btn-outline'}`} onClick={handleMicClick} disabled={isTranscribing}>
+                    {isTranscribing ? <Loader2 className="case-spin" size={16} aria-hidden="true" /> : isRecording ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
+                    {isTranscribing ? 'Transcribing…' : isRecording ? 'Stop recording' : 'Record voice'}
                   </button>
                 </div>
-              </div>
-              <textarea name="description" className="form-control" placeholder="Describe the problem in detail — the AI uses this to route your complaint..." rows={4}
-                value={formData.description} onChange={handleChange} required minLength={10} />
-              
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!formData.description || formData.description.trim().length < 10) {
-                      setError('Please enter at least 10 characters in the description before checking.');
-                      return;
-                    }
-                    performDuplicateCheck({
-                      title: formData.title,
-                      description: formData.description,
-                      districtId: formData.districtId,
-                      latitude: formData.latitude,
-                      longitude: formData.longitude,
-                    }, true);
-                  }}
-                  disabled={isCheckingDuplicates || !formData.description}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary, #0284c7)',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    cursor: 'pointer',
-                    padding: 0
-                  }}
-                  title="Check if similar issues were already submitted nearby"
-                >
-                  {isCheckingDuplicates ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Layers size={13} />}
-                  Check Similar Complaints / ஒத்த புகார்களை சரிபார்க்கவும்
+                <button type="button" className="btn btn-ghost" onClick={checkSimilar} disabled={loading || isCheckingDuplicates || !formData.description}>
+                  {isCheckingDuplicates ? <Loader2 className="case-spin" size={16} aria-hidden="true" /> : <Layers size={16} aria-hidden="true" />}
+                  Check similar complaints
                 </button>
-                {duplicateCheckResult?.hasDuplicates && (
-                  <span style={{ fontSize: '0.78rem', color: '#b45309', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <AlertTriangle size={13} /> {duplicateCheckResult.candidates.length} similar existing issue(s) detected nearby
-                  </span>
-                )}
               </div>
-
-              {duplicateCheckError && (
-                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>
-                  {duplicateCheckError}
-                </div>
-              )}
-
-              {isRecording && (
-                <div style={{ fontSize: '0.75rem', color: 'var(--color-error)', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-error)', display: 'inline-block', animation: 'mic-pulse 1s ease-in-out infinite' }}></span>
-                  Recording... Click "Stop" when done.
-                </div>
-              )}
-            </div>
-            <div className="form-group">
-              <label className="form-label">District *</label>
-              <select name="districtId" className="form-control" value={formData.districtId} onChange={handleChange} required>
-                <option value="">Select District</option>
-                {districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Revenue Division</label>
-              <input
-                type="text"
-                name="revenueDivisionName"
-                className="form-control"
-                placeholder="Auto-detected (Optional)"
-                value={formData.revenueDivisionName}
-                onChange={handleChange}
-              />
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label">Taluk</label>
-              <input
-                type="text"
-                name="talukName"
-                className="form-control"
-                placeholder="Auto-detected (Optional)"
-                value={formData.talukName}
-                onChange={handleChange}
-              />
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label">Local Body</label>
-              <input
-                type="text"
-                name="localBodyName"
-                className="form-control"
-                placeholder="Auto-detected (Optional)"
-                value={formData.localBodyName}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="form-group col-span-2">
-  <label className="form-label">
-    Select Complaint Location on Map
-  </label>
-
-  <ComplaintLocationMap
-    latitude={formData.latitude}
-    longitude={formData.longitude}
-    onLocationChange={handleMapLocationChange}
-    onAddressChange={handleMapAddressChange}
-    onLocationDetailsDetected={handleLocationDetailsDetected}
-  />
-</div>
-<div className="form-group col-span-2" style={{ marginTop: '0.5rem' }}>
-  <label className="form-label">
-    Exact Location Address *
-  </label>
-
-  <input
-    type="text"
-    name="locationAddress"
-    className="form-control"
-    placeholder="Select a location on the map..."
-    value={formData.locationAddress || ''}
-    onChange={handleChange}
-    required
-  />
-</div>
-            <div className="form-group col-span-2">
-              <label className="form-label">Supporting Image (Optional)</label>
-              <div style={{
-                border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem', textAlign: 'center', cursor: 'pointer', background: '#fafbfc',
-                transition: 'var(--transition)'
-              }}>
-                <Upload size={24} color="var(--color-text-muted)" style={{ margin: '0 auto 0.5rem' }} />
-                <input type="file" accept="image/jpeg, image/png, image/webp" onChange={handleImageChange}
-                  style={{ display: 'block', margin: '0 auto', maxWidth: '100%' }} />
-                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.5rem' }}>
-                  Max 5MB • JPG, PNG, WebP
-                </div>
-              </div>
-            </div>
-            <div className="form-actions col-span-2" style={{ marginTop: '0.5rem' }}>
-              <button type="button" className="btn btn-outline" onClick={() => navigate(-1)}>Cancel</button>
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                {loading ? 'Submitting...' : <><ClipboardList size={16} /> Submit Complaint</>}
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-
-      {/* ——— Duplicate Complaints Review Modal ——— */}
-      {showDuplicateModal && duplicateCheckResult?.candidates && (
-        <div className="modal-overlay" onClick={() => setShowDuplicateModal(false)} style={{ zIndex: 1100 }}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '680px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <AlertTriangle size={24} color="#d97706" />
-              </div>
-              <div>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text)', marginBottom: '0.2rem' }}>
-                  Similar Complaints Found / அருகில் உள்ள ஒத்த முறைப்பாடுகள்
-                </h2>
-                <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', lineHeight: 1.4 }}>
-                  Our AI detected similar unresolved issues in this area. If your issue is already reported, you can view the existing complaint to follow its status, or continue submitting yours as a new issue.
+              {isRecording && <p className="complaint-field-message" role="status">Recording. Select Stop recording when you finish.</p>}
+              {duplicateCheckResult?.hasDuplicates && (
+                <p className="complaint-field-message" role="status">
+                  {duplicateCheckResult.candidates.length} similar {duplicateCheckResult.candidates.length === 1 ? 'report' : 'reports'} found.
                 </p>
+              )}
+              {duplicateCheckResult && !duplicateCheckResult.hasDuplicates && <p className="complaint-field-message" role="status">No similar reports found.</p>}
+              {duplicateCheckError && <p className="complaint-field-message" role="status">{duplicateCheckError}</p>}
+            </div>
+          </section>
+
+          <section className="card case-detail-card" aria-labelledby="complaint-location-heading">
+            <h2 id="complaint-location-heading"><MapPin size={19} aria-hidden="true" /> Location</h2>
+            <div className="form-group">
+              <p className="case-muted complaint-map-note">Choose the location on the map, then confirm the district and address below.</p>
+              <ComplaintLocationMap
+                latitude={formData.latitude}
+                longitude={formData.longitude}
+                onLocationChange={handleMapLocationChange}
+                onAddressChange={handleMapAddressChange}
+                onLocationDetailsDetected={handleLocationDetailsDetected}
+              />
+            </div>
+            <div className="complaint-field-grid">
+              <div className="form-group">
+                <label className="form-label" htmlFor="complaint-district">District</label>
+                <select id="complaint-district" name="districtId" className="form-control" value={formData.districtId} onChange={handleChange} required>
+                  <option value="">Select district</option>
+                  {districts.map(district => <option key={district.id} value={district.id}>{district.name}</option>)}
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="complaint-address">Exact address</label>
+                <input id="complaint-address" type="text" name="locationAddress" className="form-control"
+                  placeholder="Street, landmark, or neighbourhood"
+                  value={formData.locationAddress} onChange={handleChange} required />
               </div>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-              {duplicateCheckResult.candidates.map((cand) => (
-                <div
-                  key={cand.complaintId}
-                  style={{
-                    border: '1.5px solid var(--color-border, #e2e8f0)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '1rem',
-                    background: '#fafafa',
-                    transition: 'var(--transition)'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={{ fontWeight: 700, color: 'var(--color-primary)', fontSize: '0.9rem' }}>
-                        #{cand.complaintNumber}
-                      </span>
-                      <span style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: 'var(--radius-sm)',
-                        background: '#e0f2fe',
-                        color: '#0369a1'
-                      }}>
-                        {cand.categoryName}
-                      </span>
-                      <span style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: 'var(--radius-sm)',
-                        background: cand.status === 'RESOLVED' ? '#dcfce7' : '#fef9c3',
-                        color: cand.status === 'RESOLVED' ? '#15803d' : '#a16207'
-                      }}>
-                        {cand.status}
-                      </span>
-                    </div>
-
-                    <span style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      padding: '0.25rem 0.6rem',
-                      borderRadius: 'var(--radius-md)',
-                      background: cand.matchTier === 'HIGH_CONFIDENCE' ? '#fee2e2' : '#fef3c7',
-                      color: cand.matchTier === 'HIGH_CONFIDENCE' ? '#b91c1c' : '#b45309'
-                    }} title="Cosine similarity based on paraphrase-multilingual-MiniLM-L12-v2">
-                      {cand.similarityPercentage}% Semantic Match Score
-                    </span>
-                  </div>
-
-                  <p style={{ fontSize: '0.88rem', color: 'var(--color-text)', marginBottom: '0.5rem', lineHeight: 1.4 }}>
-                    {cand.description && cand.description.length > 180 ? cand.description.substring(0, 180) + '...' : cand.description}
-                  </p>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--color-text-muted)', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <span>
-                      {cand.distanceKm != null ? `📍 Approx. ${cand.distanceKm} km away` : cand.locationAddress || 'Same district'}
-                    </span>
-                    <a
-                      href={`/citizen/complaints/${cand.complaintId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.25rem',
-                        color: 'var(--color-primary)',
-                        fontWeight: 600,
-                        textDecoration: 'none'
-                      }}
-                    >
-                      View Complaint Details <ExternalLink size={12} />
-                    </a>
-                  </div>
+            <div className="complaint-field-grid complaint-location-fields">
+              {[
+                ['revenueDivisionName', 'Revenue division'],
+                ['talukName', 'Taluk'],
+                ['localBodyName', 'Local body'],
+              ].map(([name, label]) => (
+                <div className="form-group" key={name}>
+                  <label className="form-label" htmlFor={name}>{label}</label>
+                  <input id={name} type="text" name={name} className="form-control"
+                    placeholder="Optional" value={formData[name]} onChange={handleChange} />
                 </div>
               ))}
             </div>
+          </section>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setShowDuplicateModal(false)}
-              >
-                Cancel & Edit / திருத்து
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => handleSubmit(null, true)}
-                disabled={loading}
-              >
-                {loading ? 'Submitting...' : 'Continue Submitting as New / புதிய புகாராக தொடர்க'}
+          <section className="card case-detail-card" aria-labelledby="complaint-image-heading">
+            <h2 id="complaint-image-heading"><Upload size={19} aria-hidden="true" /> Supporting photo</h2>
+            <div className="complaint-file-field">
+              <label className="form-label" htmlFor="complaint-photo">Upload an image <span className="case-muted">(optional)</span></label>
+              <input id="complaint-photo" className="form-control" type="file" accept="image/jpeg,image/png,image/webp"
+                onChange={handleImageChange} aria-describedby="complaint-photo-help" />
+              <p id="complaint-photo-help" className="case-muted">JPG, PNG, or WebP, up to 5 MB.</p>
+            </div>
+            <div className="page-actions complaint-submit-actions">
+              <Link to="/citizen/dashboard" className="btn btn-outline">Cancel</Link>
+              <button type="submit" className="btn btn-primary" disabled={loading || isCheckingDuplicates || isRecording || isTranscribing}>
+                {loading ? 'Submitting…' : 'Submit complaint'} <ArrowRight size={17} aria-hidden="true" />
               </button>
             </div>
-          </div>
-        </div>
+          </section>
+        </form>
+
+        <aside className="card case-side-panel complaint-form-guide">
+          <span className="case-icon"><Sparkles size={19} aria-hidden="true" /></span>
+          <h2>How your report is routed</h2>
+          <p>Your description helps suggest a category and department. When the suggested route needs review, a reviewer can confirm or correct it.</p>
+          <p>You can check the status under <Link to="/citizen/complaints">My complaints</Link> after submitting.</p>
+        </aside>
+      </div>
+
+      {showDuplicateModal && duplicateCheckResult?.candidates?.length > 0 && (
+        <DuplicateReview
+          candidates={duplicateCheckResult.candidates}
+          error={error}
+          loading={loading}
+          onClose={() => setShowDuplicateModal(false)}
+          onContinue={() => handleSubmit(null, true)}
+        />
       )}
     </div>
+  );
+};
+
+const DuplicateReview = ({ candidates, error, loading, onClose, onContinue }) => {
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog ref={dialogRef} className="case-duplicate-dialog" aria-labelledby="similar-complaints-title"
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="case-duplicate-body">
+        <span className="case-icon"><AlertTriangle size={20} aria-hidden="true" /></span>
+        <h2 id="similar-complaints-title">Similar complaints found</h2>
+        <p className="case-muted" lang="ta">அருகில் உள்ள ஒத்த புகார்கள்</p>
+        <p className="case-muted">Review the nearby reports before deciding whether to submit a new one.</p>
+        <ErrorMessage message={error} />
+        <ul className="case-match-list">
+          {candidates.map(candidate => (
+            <li key={candidate.complaintId}>
+              <div className="case-match-heading">
+                <strong>{candidate.complaintNumber}</strong>
+                <StatusBadge status={candidate.status} />
+                <span className="case-match-score">{candidate.similarityPercentage}% match</span>
+              </div>
+              <p className="case-match-description">
+                {candidate.description?.length > 180 ? `${candidate.description.slice(0, 180)}…` : candidate.description}
+              </p>
+              <div className="case-match-footer">
+                <span>{candidate.categoryName}{candidate.categoryName && ' · '}{candidate.distanceKm != null ? `Approx. ${candidate.distanceKm} km away` : candidate.locationAddress || 'Same district'}</span>
+                <Link to={`/citizen/complaints/${candidate.complaintId}`} target="_blank" rel="noopener noreferrer">
+                  View complaint <ExternalLink size={13} aria-hidden="true" />
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="page-actions">
+          <button type="button" className="btn btn-outline" onClick={onClose}>Return to form</button>
+          <button type="button" className="btn btn-primary" onClick={onContinue} disabled={loading}>
+            {loading ? 'Submitting…' : 'Submit as new'}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 };
 

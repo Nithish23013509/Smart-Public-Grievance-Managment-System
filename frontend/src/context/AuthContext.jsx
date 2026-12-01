@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import authService from '../services/authService';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 export const AuthContext = createContext(null);
 
@@ -50,7 +51,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   if (loading) {
-    return <div>Loading...</div>; // Could replace with a proper LoadingSpinner component later
+    return <LoadingSpinner label="Loading your session…" />;
   }
 
   return (

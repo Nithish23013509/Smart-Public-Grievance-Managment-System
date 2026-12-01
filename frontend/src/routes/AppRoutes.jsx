@@ -28,6 +28,7 @@ import AdminComplaintDetails from '../pages/admin/AdminComplaintDetails';
 import AdminUsers from '../pages/admin/AdminUsers';
 import AdminDepartments from '../pages/admin/AdminDepartments';
 import AiAnalyticsDashboard from '../pages/admin/AiAnalyticsDashboard';
+import EarlyWarnings from '../pages/admin/EarlyWarnings';
 
 // Shared Pages
 import Notifications from '../pages/Notifications';
@@ -77,6 +78,7 @@ const AppRoutes = () => {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/departments" element={<AdminDepartments />} />
             <Route path="/admin/ai-analytics" element={<AiAnalyticsDashboard />} />
+            <Route path="/admin/early-warnings" element={<EarlyWarnings />} />
             <Route path="/admin/ai-review" element={<AiReviewQueue />} />
             <Route path="/admin/ai-review/:id" element={<AiReviewDetail />} />
             <Route path="/admin/notifications" element={<Notifications />} />

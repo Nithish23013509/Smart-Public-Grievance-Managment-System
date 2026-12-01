@@ -1,131 +1,227 @@
-import React, { useContext, useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import {
+  Activity, Bell, Building2, ChartNoAxesCombined, ChevronRight, ClipboardList, House,
+  Landmark, LogOut, Menu, Plus, Sparkles, UserRound, Users, X,
+} from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
-import { Home, FileText, PlusCircle, Bell, User, LogOut, Users, Building, Menu, X, Sparkles, BarChart3, Landmark } from 'lucide-react';
 import BottomNav from '../components/common/BottomNav';
+import notificationService from '../services/notificationService';
+
+const NOTIFICATION_REFRESH_MS = 45_000;
+
+const portals = {
+  CITIZEN: {
+    label: 'Citizen portal',
+    workspace: [
+      { path: '/citizen/dashboard', label: 'Overview', icon: House, mobileLabel: 'Home' },
+      { path: '/citizen/complaints', label: 'My complaints', icon: ClipboardList, mobileLabel: 'Complaints' },
+      { path: '/citizen/complaints/new', label: 'Submit a complaint', icon: Plus, mobileLabel: 'New', emphasis: true },
+    ],
+  },
+  OFFICER: {
+    label: 'Officer workspace',
+    workspace: [
+      { path: '/officer/dashboard', label: 'Overview', icon: House, mobileLabel: 'Home' },
+      { path: '/officer/ai-review', label: 'AI review queue', icon: Sparkles, mobileLabel: 'AI review' },
+    ],
+  },
+  ADMIN: {
+    label: 'Administrator workspace',
+    workspace: [
+      { path: '/admin/dashboard', label: 'Overview', icon: House },
+      { path: '/admin/complaints', label: 'All complaints', icon: ClipboardList },
+      { path: '/admin/early-warnings', label: 'Early warnings', icon: Activity },
+      { path: '/admin/ai-analytics', label: 'AI analytics', icon: ChartNoAxesCombined },
+      { path: '/admin/ai-review', label: 'AI review queue', icon: Sparkles },
+      { path: '/admin/departments', label: 'Departments', icon: Building2 },
+      { path: '/admin/users', label: 'Users and officers', icon: Users },
+    ],
+  },
+};
+
+function PortalSidebar({ portal, account, activePath, user, onNavigate, onLogout, closeControl }) {
+  const groups = [
+    { name: 'Workspace', items: portal.workspace },
+    { name: 'Account', items: account },
+  ];
+
+  return (
+    <>
+      <div className="portal-sidebar-header">
+        <Link className="portal-brand" to="/" onClick={onNavigate}>
+          <span className="portal-brand-mark"><Landmark size={21} aria-hidden="true" /></span>
+          <span>SmartGrievance</span>
+        </Link>
+        {closeControl}
+      </div>
+      <nav className="portal-nav" aria-label="Portal navigation">
+        {groups.map(({ name, items }) => (
+          <div className="portal-nav-group" key={name}>
+            <p className="portal-nav-heading">{name}</p>
+            {items.map(({ path, label, icon: Icon }) => (
+              <Link key={path} to={path} onClick={onNavigate} className="portal-nav-link"
+                aria-current={path === activePath ? 'page' : undefined}>
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="portal-sidebar-footer">
+        <div className="portal-sidebar-account">
+          <span className="portal-avatar" aria-hidden="true">{user.fullName?.charAt(0) || 'U'}</span>
+          <div>
+            <strong>{user.fullName}</strong>
+            <span>{portal.label}</span>
+          </div>
+        </div>
+        <button className="portal-nav-link portal-signout" type="button" onClick={onLogout}>
+          <LogOut size={18} aria-hidden="true" /> Sign out
+        </button>
+      </div>
+    </>
+  );
+}
 
 const DashboardLayout = () => {
   const { user, logout } = useContext(AuthContext);
-  const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
+  const drawer = useRef(null);
+  const unreadRequest = useRef(null);
+  const readsInFlight = useRef(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const portal = portals[user.role];
+  const basePath = `/${user.role.toLowerCase()}`;
+  const account = [
+    { path: `${basePath}/notifications`, label: 'Notifications', icon: Bell, mobileLabel: 'Alerts' },
+    { path: `${basePath}/profile`, label: 'My profile', icon: UserRound, mobileLabel: 'Profile' },
+  ];
+  const links = [...portal.workspace, ...account];
+  const activeLink = links.reduce((selected, item) => {
+    const matches = pathname === item.path || pathname.startsWith(`${item.path}/`);
+    return matches && item.path.length > (selected?.path.length || 0) ? item : selected;
+  }, null);
+  const officerComplaint = user.role === 'OFFICER' && pathname.startsWith('/officer/complaints/');
+  const activePath = officerComplaint ? portal.workspace[0].path : activeLink?.path;
+  const section = officerComplaint ? 'Complaint details' : activeLink?.label || 'Overview';
 
-  const closeSidebar = () => setSidebarOpen(false);
+  const refreshUnreadCount = useCallback(async () => {
+    if (document.hidden || unreadRequest.current || readsInFlight.current) return;
 
-  const renderSidebarLinks = () => {
-    if (!user) return null;
-    if (user.role === 'CITIZEN') return (
-      <>
-        <NavLink to="/citizen/dashboard" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Home size={18} /> Dashboard</NavLink>
-        <NavLink to="/citizen/complaints/new" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><PlusCircle size={18} /> Submit Complaint</NavLink>
-        <NavLink to="/citizen/complaints" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><FileText size={18} /> My Complaints</NavLink>
-        <NavLink to="/citizen/notifications" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Bell size={18} /> Notifications</NavLink>
-        <NavLink to="/citizen/profile" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><User size={18} /> Profile</NavLink>
-      </>
-    );
-    if (user.role === 'OFFICER') return (
-      <>
-        <NavLink to="/officer/dashboard" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Home size={18} /> Dashboard</NavLink>
-        <NavLink to="/officer/ai-review" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Sparkles size={18} /> AI Review Queue</NavLink>
-        <NavLink to="/officer/notifications" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Bell size={18} /> Notifications</NavLink>
-        <NavLink to="/officer/profile" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><User size={18} /> Profile</NavLink>
-      </>
-    );
-    if (user.role === 'ADMIN') return (
-      <>
-        <NavLink to="/admin/dashboard" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Home size={18} /> Dashboard</NavLink>
-        <NavLink to="/admin/complaints" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><FileText size={18} /> All Complaints</NavLink>
-        <NavLink to="/admin/ai-analytics" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><BarChart3 size={18} /> AI Analytics</NavLink>
-        <NavLink to="/admin/ai-review" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Sparkles size={18} /> AI Review Queue</NavLink>
-        <NavLink to="/admin/users" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Users size={18} /> Users & Officers</NavLink>
-        <NavLink to="/admin/departments" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Building size={18} /> Departments</NavLink>
-        <NavLink to="/admin/notifications" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><Bell size={18} /> Notifications</NavLink>
-        <NavLink to="/admin/profile" onClick={closeSidebar} className={({isActive}) => isActive ? "sidebar-link active" : "sidebar-link"}><User size={18} /> Profile</NavLink>
-      </>
-    );
+    const request = new AbortController();
+    unreadRequest.current = request;
+    try {
+      const count = await notificationService.getUnreadCount(request.signal);
+      if (!request.signal.aborted) setUnreadCount(count);
+    } catch {
+      // Keep the last known count until the next refresh.
+    } finally {
+      if (unreadRequest.current === request) unreadRequest.current = null;
+    }
+  }, []);
+
+  const cancelUnreadRequest = useCallback(() => {
+    unreadRequest.current?.abort();
+    unreadRequest.current = null;
+  }, []);
+
+  const markNotificationRead = async (id) => {
+    readsInFlight.current += 1;
+    cancelUnreadRequest();
+    try {
+      const notification = await notificationService.markAsRead(id);
+      setUnreadCount(count => Math.max(0, count - 1));
+      return notification;
+    } finally {
+      readsInFlight.current -= 1;
+      refreshUnreadCount();
+    }
   };
 
-  const hasBottomNav = user?.role === 'CITIZEN' || user?.role === 'OFFICER';
+  useEffect(() => {
+    refreshUnreadCount();
+    const interval = window.setInterval(refreshUnreadCount, NOTIFICATION_REFRESH_MS);
+    window.addEventListener('focus', refreshUnreadCount);
+    document.addEventListener('visibilitychange', refreshUnreadCount);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshUnreadCount);
+      document.removeEventListener('visibilitychange', refreshUnreadCount);
+      cancelUnreadRequest();
+    };
+  }, [cancelUnreadRequest, refreshUnreadCount]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 901px)');
+    const closeOnDesktop = (event) => {
+      if (event.matches) drawer.current?.close();
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
+    if (drawer.current?.open) drawer.current.close();
+  }, [pathname]);
+
+  const closeDrawer = () => drawer.current?.close();
+  const sidebarProps = { portal, account, activePath, user, onLogout: logout };
+  const mobileLinks = user.role === 'ADMIN' ? [] : links;
 
   return (
-    <div className="dashboard-layout">
-      {/* Mobile overlay */}
-      {!hasBottomNav && (
-        <div className={`sidebar-overlay ${sidebarOpen ? 'open' : ''}`} onClick={closeSidebar}></div>
-      )}
-
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''} ${hasBottomNav ? 'desktop-only' : ''}`}>
-        <div className="sidebar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', flex: 1 }} onClick={() => navigate('/')}>
-            <div className="sidebar-logo-icon"><Landmark size={23} strokeWidth={2.2} /></div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#fff', lineHeight: 1.2 }}>SmartGrievance</div>
-              <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}>Government Portal</div>
-            </div>
-          </div>
-          <button className="mobile-menu-btn" onClick={closeSidebar} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}>
-            <X size={24} />
-          </button>
-        </div>
-
-        {/* Gold accent line */}
-        <div style={{ height: '3px', background: 'var(--color-secondary)' }}></div>
-
-        <nav className="sidebar-nav">
-          {renderSidebarLinks()}
-        </nav>
-
-        <div style={{ padding: '1rem 0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-          <div style={{ padding: '0.75rem 1rem', marginBottom: '0.75rem', background: 'rgba(255,255,255,0.06)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#fff' }}>{user?.fullName}</div>
-            <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.5)' }}>{user?.role} Portal</div>
-          </div>
-          <button onClick={logout} className="btn" style={{
-            width: '100%', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)',
-            border: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '0.5rem', justifyContent: 'center',
-            fontSize: '0.85rem'
-          }}>
-            <LogOut size={16} /> Logout
-          </button>
-        </div>
+    <div className="portal-layout">
+      <a className="skip-link" href="#portal-main">Skip to content</a>
+      <aside className="portal-sidebar">
+        <PortalSidebar {...sidebarProps} />
       </aside>
 
-      <main className="main-content">
-        {/* Flag stripe on top */}
-        <div className="flag-stripe" style={{ height: '4px' }}>
-          <div className="band-red"></div><div className="band-gold"></div><div className="band-red"></div>
-        </div>
+      <dialog className="portal-drawer" ref={drawer} aria-label="Portal menu" id="portal-menu">
+        <PortalSidebar {...sidebarProps} onNavigate={closeDrawer}
+          closeControl={
+            <button className="portal-icon-button portal-drawer-close" onClick={closeDrawer} type="button" aria-label="Close portal menu">
+              <X size={20} aria-hidden="true" />
+            </button>
+          } />
+      </dialog>
 
-        <header className={`top-header ${hasBottomNav ? 'desktop-only' : ''}`}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            {!hasBottomNav && (
-              <button className="mobile-menu-btn" onClick={() => setSidebarOpen(true)} style={{ background: 'transparent', border: 'none', color: 'var(--color-text)', cursor: 'pointer', display: 'flex' }}>
-                <Menu size={24} />
-              </button>
-            )}
-            <div style={{ fontWeight: 700, color: 'var(--color-text)', fontSize: '0.9rem' }}>
-              {user?.role === 'CITIZEN' ? 'Citizen' : user?.role === 'OFFICER' ? 'Officer' : 'Administrator'} Portal
+      <div className="portal-main">
+        <header className="portal-topbar">
+          <div className="portal-topbar-start">
+            <button className="portal-icon-button portal-menu-button" type="button" aria-label="Open portal menu"
+              aria-haspopup="dialog" aria-controls="portal-menu" onClick={() => drawer.current?.showModal()}>
+              <Menu size={21} aria-hidden="true" />
+            </button>
+            <div className="portal-location">
+              <span>{portal.label}</span>
+              <ChevronRight size={14} aria-hidden="true" />
+              <strong>{section}</strong>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div className="desktop-only" style={{ textAlign: 'right' }}>
-              <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{user?.fullName}</div>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem' }}>{user?.email}</div>
-            </div>
-            <div style={{
-              width: '38px', height: '38px', borderRadius: '50%', flexShrink: 0,
-              background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
-              color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontWeight: 700, fontSize: '0.9rem'
-            }}>
-              {user?.fullName?.charAt(0) || 'U'}
-            </div>
+          <div className="portal-topbar-actions">
+            <Link className="portal-icon-button portal-notification-link" to={account[0].path}
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+              aria-current={pathname === account[0].path ? 'page' : undefined}>
+              <Bell size={19} aria-hidden="true" />
+              {unreadCount > 0 && (
+                <span className="portal-notification-badge" aria-hidden="true">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </Link>
+            <Link className="portal-profile-link" to={account[1].path} aria-label="My profile">
+              <span className="portal-avatar" aria-hidden="true">{user.fullName?.charAt(0) || 'U'}</span>
+              <strong>{user.fullName}</strong>
+            </Link>
           </div>
         </header>
-        <div className="content-area">
-          <Outlet />
-        </div>
-        <BottomNav />
-      </main>
+        <main className={`content-area${mobileLinks.length ? ' has-mobile-nav' : ''}`} id="portal-main" tabIndex={-1}>
+          <Outlet context={{ markNotificationRead, refreshUnreadCount }} />
+        </main>
+      </div>
+
+      {mobileLinks.length > 0 && <BottomNav links={mobileLinks} activePath={activePath} />}
     </div>
   );
 };

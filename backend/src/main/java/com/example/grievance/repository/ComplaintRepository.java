@@ -8,10 +8,42 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
+
+    interface DailyReportCount {
+        LocalDate getReportDate();
+        Long getDistrictId();
+        String getDistrictName();
+        Long getCategoryId();
+        String getCategoryName();
+        long getReportCount();
+    }
+
+    @Query("SELECT MIN(c.createdAt) FROM Complaint c")
+    LocalDateTime findFirstReportTime();
+
+    @Query("""
+            SELECT CAST(c.createdAt AS LocalDate) AS reportDate,
+                   d.id AS districtId, d.name AS districtName,
+                   COALESCE(initial.id, currentCategory.id) AS categoryId,
+                   COALESCE(initial.name, currentCategory.name) AS categoryName,
+                   COUNT(c) AS reportCount
+            FROM Complaint c
+            JOIN c.district d
+            JOIN c.category currentCategory
+            LEFT JOIN c.submissionCategory initial
+            WHERE c.createdAt >= :start AND c.createdAt < :end
+            GROUP BY CAST(c.createdAt AS LocalDate), d.id, d.name,
+                     COALESCE(initial.id, currentCategory.id),
+                     COALESCE(initial.name, currentCategory.name)
+            """)
+    List<DailyReportCount> countReportsByDay(LocalDateTime start, LocalDateTime end);
 
     Page<Complaint> findByCitizenId(Long citizenId, Pageable pageable);
 

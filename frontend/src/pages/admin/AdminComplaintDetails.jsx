@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, ClipboardList, FileText, History, MapPin } from 'lucide-react';
 import complaintService from '../../services/complaintService';
 import { SERVER_BASE_URL } from '../../services/api';
 import departmentService from '../../services/departmentService';
@@ -7,194 +8,200 @@ import userService from '../../services/userService';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
-import { ClipboardList, MapPin, FileText, CheckCircle, Shield, ArrowLeft } from 'lucide-react';
+import './admin.css';
+
+const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 
 const AdminComplaintDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [complaint, setComplaint] = useState(null);
   const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [departments, setDepartments] = useState([]);
-  const [officers, setOfficers] = useState([]);
+  const [officerDirectory, setOfficerDirectory] = useState(null);
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedOfficer, setSelectedOfficer] = useState('');
+  const [loading, setLoading] = useState(true);
   const [assigning, setAssigning] = useState(false);
+  const [error, setError] = useState('');
+  const [assignmentError, setAssignmentError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const fetchData = async () => {
-    try {
-      const [complaintRes, historyRes, deptRes] = await Promise.all([
-        complaintService.getComplaintById(id), complaintService.getComplaintHistory(id), departmentService.getDepartments()
-      ]);
-      if (complaintRes.success) {
-        setComplaint(complaintRes.data);
-        if (complaintRes.data.departmentId) {
-          setSelectedDepartment(complaintRes.data.departmentId);
-          const offRes = await userService.getOfficersByDepartment(complaintRes.data.departmentId);
-          if (offRes.success) setOfficers(offRes.data);
-        }
-      }
-      if (historyRes.success) setHistory(historyRes.data);
-      if (deptRes.success) setDepartments(deptRes.data);
-    } catch (err) { setError('Failed to load complaint details.'); }
-    finally { setLoading(false); }
-  };
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    setNotice('');
+    setAssignmentError('');
+    Promise.all([
+      complaintService.getComplaintById(id),
+      complaintService.getComplaintHistory(id),
+      departmentService.getDepartments(),
+    ])
+      .then(([record, timeline, directory]) => {
+        if (!record.success) throw new Error('Could not load complaint details');
+        if (!active) return;
+        setComplaint(record.data);
+        setHistory(timeline.success ? timeline.data : []);
+        setDepartments(directory.success ? directory.data : []);
+        setSelectedDepartment(record.data.departmentId?.toString() || '');
+        setSelectedOfficer('');
+        if (!directory.success) setAssignmentError('Could not load the department directory.');
+      })
+      .catch(() => {
+        if (!active) return;
+        setComplaint(null);
+        setError('Could not load complaint details.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id]);
 
-  useEffect(() => { fetchData(); }, [id]);
+  useEffect(() => {
+    if (!selectedDepartment) return;
+    let active = true;
+    userService.getOfficersByDepartment(selectedDepartment)
+      .then(response => {
+        if (!response.success) throw new Error('Could not load officers');
+        if (active) setOfficerDirectory({ departmentId: selectedDepartment, officers: response.data });
+      })
+      .catch(() => {
+        if (active) setOfficerDirectory({ departmentId: selectedDepartment, error: 'Could not load officers for this department.' });
+      });
+    return () => { active = false; };
+  }, [selectedDepartment]);
 
-  const handleDepartmentChange = async (e) => {
-    const deptId = e.target.value;
-    setSelectedDepartment(deptId); setSelectedOfficer('');
-    if (deptId) { const offRes = await userService.getOfficersByDepartment(deptId); if (offRes.success) setOfficers(offRes.data); }
-    else setOfficers([]);
-  };
-
-  const handleAssign = async () => {
-    if (!selectedDepartment || !selectedOfficer) { alert("Please select both a department and an officer."); return; }
+  const handleAssign = async event => {
+    event.preventDefault();
+    if (!selectedDepartment || !selectedOfficer || assigning) return;
     setAssigning(true);
+    setAssignmentError('');
+    setNotice('');
     try {
-      const res = await complaintService.assignComplaint(id, selectedDepartment, selectedOfficer);
-      if (res.success) { alert("Complaint successfully assigned."); await fetchData(); }
-    } catch (err) { alert(err.response?.data?.message || 'Failed to assign complaint'); }
-    finally { setAssigning(false); }
+      const response = await complaintService.assignComplaint(id, selectedDepartment, selectedOfficer);
+      if (!response.success) throw new Error(response.message || 'Could not assign this complaint.');
+      setComplaint(response.data);
+      setSelectedOfficer('');
+      setNotice('Complaint assignment updated.');
+      const timeline = await complaintService.getComplaintHistory(id).catch(() => null);
+      if (timeline?.success) setHistory(timeline.data);
+    } catch (error) {
+      setAssignmentError(error.response?.data?.message || error.message || 'Could not assign this complaint.');
+    } finally {
+      setAssigning(false);
+    }
   };
 
-  if (loading) return <LoadingSpinner />;
-  if (!complaint) return <ErrorMessage message={error || 'Complaint not found'} />;
+  const currentDirectory = officerDirectory?.departmentId === selectedDepartment ? officerDirectory : null;
+  const officers = currentDirectory?.officers ?? [];
+  const officerError = currentDirectory?.error;
+  const officersLoading = Boolean(selectedDepartment && !currentDirectory);
+  const officerPlaceholder = !selectedDepartment
+    ? 'Select a department first'
+    : officersLoading ? 'Loading officers…' : officers.length ? 'Select an officer' : 'No officers available';
+  const fields = complaint ? [
+    ['Complaint ID', complaint.complaintNumber],
+    ['Citizen', complaint.citizenName],
+    ['Category', complaint.categoryName],
+    ['Department', complaint.departmentName],
+    ['Assigned officer', complaint.assignedOfficerName || 'Unassigned'],
+  ] : [];
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-      <button className="btn btn-ghost" onClick={() => navigate(-1)} style={{ marginBottom: '0.75rem', padding: '0.3rem 0' }}>
-        <ArrowLeft size={16} /> Back
-      </button>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-text)' }}>{complaint.title}</h1>
-        <StatusBadge status={complaint.status} />
-      </div>
-
-      <div className="grid grid-cols-3 gap-6">
-        <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          
-          {/* Assignment Panel */}
-          <div className="card" style={{ borderTop: '4px solid var(--color-secondary)' }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary-dark)' }}>
-              <Shield size={18} /> Assign Complaint
-            </h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="form-group">
-                <label className="form-label">Department *</label>
-                <select className="form-control" value={selectedDepartment} onChange={handleDepartmentChange}>
-                  <option value="">Select Department</option>
-                  {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Officer *</label>
-                <select 
-                  className="form-control" 
-                  value={selectedOfficer} 
-                  onChange={(e) => setSelectedOfficer(e.target.value)} 
-                  disabled={!selectedDepartment || officers.length === 0}
-                  style={officers.length === 0 && selectedDepartment ? { borderColor: 'var(--color-warning)', background: '#fffbeb' } : {}}
-                >
-                  {!selectedDepartment ? (
-                    <option value="">Select Department First</option>
-                  ) : officers.length === 0 ? (
-                    <option value="">No officers available in this department</option>
-                  ) : (
-                    <option value="">Select Officer</option>
-                  )}
-                  {officers.map(o => <option key={o.id} value={o.id}>{o.fullName}</option>)}
-                </select>
-              </div>
+    <div className="admin-view">
+      <button type="button" className="btn btn-ghost admin-back" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
+      {loading ? <LoadingSpinner /> : !complaint ? <ErrorMessage message={error || 'Complaint not found.'} /> : (
+        <>
+          <header className="page-heading">
+            <div className="page-heading-copy">
+              <h1>{complaint.title}</h1>
+              <p>{complaint.complaintNumber}{complaint.createdAt && ` · Submitted ${dateTime.format(new Date(complaint.createdAt))}`}</p>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem', alignItems: 'center', gap: '1rem' }}>
-              {(!selectedOfficer && selectedDepartment && officers.length === 0) && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-warning)', fontWeight: 600 }}>
-                  You must create an officer account for this department first.
-                </span>
-              )}
-              <button className="btn btn-primary" onClick={handleAssign} disabled={assigning || !selectedDepartment || !selectedOfficer}>
-                {assigning ? 'Assigning...' : <><ClipboardList size={16} /> Assign / Reassign</>}
-              </button>
+            <StatusBadge status={complaint.status} />
+          </header>
+
+          <div className="admin-detail-grid">
+            <div className="admin-detail-column">
+              <section className="card admin-detail-panel">
+                <h2 className="section-title"><FileText size={19} aria-hidden="true" /> Citizen report</h2>
+                <p className="admin-report-copy">{complaint.description}</p>
+                {complaint.imageUrl && (
+                  <figure className="admin-report-photo">
+                    <img src={`${SERVER_BASE_URL}${complaint.imageUrl}`} alt="Photo attached to the complaint" />
+                    <figcaption>Citizen attachment</figcaption>
+                  </figure>
+                )}
+              </section>
+              <section className="card admin-detail-panel">
+                <h2 className="section-title"><History size={19} aria-hidden="true" /> Status timeline</h2>
+                {history.length ? (
+                  <ol className="admin-timeline">
+                    {history.map(change => (
+                      <li key={change.id}>
+                        <div className="admin-timeline-heading">
+                          <StatusBadge status={change.newStatus} />
+                          <time dateTime={change.changedAt}>{dateTime.format(new Date(change.changedAt))}</time>
+                        </div>
+                        {change.remarks && <p>{change.remarks}</p>}
+                        {change.changedByName && <small>Updated by {change.changedByName}</small>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="admin-muted">No status changes have been recorded.</p>}
+              </section>
             </div>
-          </div>
 
-          {/* Description */}
-          <div className="card">
-            <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary-dark)' }}>
-              <FileText size={18} /> Description
-            </h2>
-            <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7, fontSize: '0.9rem' }}>{complaint.description}</p>
-            {complaint.imageUrl && (
-              <div style={{ marginTop: '1.5rem' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)', letterSpacing: '0.04em', marginBottom: '0.5rem' }}>Citizen Proof</div>
-                <img src={`${SERVER_BASE_URL}${complaint.imageUrl}`} alt="Proof" style={{ maxWidth: '100%', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }} />
-              </div>
-            )}
-          </div>
-
-
-          {/* Timeline */}
-          <div className="card">
-            <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary-dark)' }}>
-              <CheckCircle size={18} /> Status Timeline
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {history.map((h, idx) => (
-                <div key={h.id} style={{ display: 'flex', gap: '1rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ width: '14px', height: '14px', borderRadius: '50%', background: 'var(--color-primary)', flexShrink: 0, border: '3px solid rgba(166,20,22,0.2)' }} />
-                    {idx < history.length - 1 && <div style={{ width: '2px', flex: 1, background: 'var(--color-border)', margin: '4px 0' }} />}
+            <div className="admin-detail-column">
+              <section className="card admin-detail-panel admin-assignment">
+                <h2 className="section-title"><ClipboardList size={19} aria-hidden="true" /> Assignment</h2>
+                <p className="admin-muted">Choose the department and officer responsible for this report.</p>
+                <ErrorMessage message={assignmentError} />
+                {notice && <p className="admin-notice" role="status"><CheckCircle2 size={17} aria-hidden="true" /> {notice}</p>}
+                <form onSubmit={handleAssign}>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="admin-assignment-department">Department</label>
+                    <select id="admin-assignment-department" className="form-control" value={selectedDepartment} onChange={event => {
+                      setSelectedDepartment(event.target.value);
+                      setSelectedOfficer('');
+                      setOfficerDirectory(null);
+                    }} disabled={assigning} required>
+                      <option value="">Select a department</option>
+                      {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
+                    </select>
                   </div>
-                  <div style={{ paddingBottom: idx < history.length - 1 ? '1.5rem' : '0' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.15rem' }}>
-                      <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{h.newStatus}</span>
-                      <span style={{ color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{new Date(h.changedAt).toLocaleString()}</span>
-                    </div>
-                    {h.remarks && <div style={{ fontSize: '0.85rem' }}>{h.remarks}</div>}
-                    <div style={{ color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>By: {h.changedByName}</div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="admin-assignment-officer">Officer</label>
+                    <select id="admin-assignment-officer" className="form-control" value={selectedOfficer} onChange={event => setSelectedOfficer(event.target.value)} disabled={assigning || officersLoading || !officers.length} required>
+                      <option value="">{officerPlaceholder}</option>
+                      {officers.map(officer => <option key={officer.id} value={officer.id}>{officer.fullName}</option>)}
+                    </select>
+                    <ErrorMessage message={officerError} />
+                    {!officerError && selectedDepartment && !officersLoading && !officers.length && <p className="admin-muted admin-assignment-hint">Choose a department with an available officer.</p>}
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+                  <button type="submit" className="btn btn-primary" disabled={assigning || !selectedDepartment || !selectedOfficer}>
+                    {assigning ? 'Saving assignment…' : 'Save assignment'}
+                  </button>
+                </form>
+              </section>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div className="card">
-            <h2 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--color-primary-dark)' }}>Details</h2>
-            <div style={{ marginBottom: '0.75rem' }}>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Complaint ID</div>
-              <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{complaint.complaintNumber}</div>
-            </div>
-            <div style={{ marginBottom: '0.75rem' }}>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Citizen</div>
-              <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{complaint.citizenName}</div>
-            </div>
-            <div style={{ marginBottom: '0.75rem' }}>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Category</div>
-              <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{complaint.categoryName}</div>
-            </div>
-            <div>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Officer</div>
-              <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{complaint.assignedOfficerName || 'None'}</div>
+              <section className="card admin-detail-panel">
+                <h2 className="section-title">Report details</h2>
+                <dl className="admin-properties">
+                  {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}
+                </dl>
+              </section>
+
+              <section className="card admin-detail-panel">
+                <h2 className="section-title"><MapPin size={19} aria-hidden="true" /> Location</h2>
+                <dl className="admin-properties">
+                  <div><dt>District</dt><dd>{complaint.districtName || '—'}</dd></div>
+                  <div><dt>Address</dt><dd>{complaint.locationAddress || '—'}</dd></div>
+                </dl>
+              </section>
             </div>
           </div>
-          <div className="card">
-            <h2 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--color-primary-dark)' }}>Location</h2>
-            <div style={{ marginBottom: '0.75rem' }}>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '0.25rem' }}><MapPin size={12} /> Address</div>
-              <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{complaint.locationAddress}</div>
-            </div>
-            <div>
-              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>District</div>
-              <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{complaint.districtName}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 };

@@ -1,22 +1,15 @@
-import React from 'react';
+const statusLabels = {
+  SUBMITTED: 'Submitted',
+  ASSIGNED: 'Assigned',
+  IN_PROGRESS: 'In progress',
+  RESOLVED: 'Resolved',
+  CLOSED: 'Closed',
+};
 
 const StatusBadge = ({ status }) => {
-  const normalizedStatus = status ? status.toLowerCase() : 'unknown';
-  
-  let label = status;
-  if (status === 'IN_PROGRESS') {
-    label = 'In Progress';
-  } else if (status) {
-    label = status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
-  }
-
-  const badgeClass = `badge badge-${normalizedStatus.replace('_', '')}`;
-  
-  return (
-    <span className={badgeClass}>
-      {label}
-    </span>
-  );
+  const label = statusLabels[status] || status?.replaceAll('_', ' ').toLowerCase() || 'Unknown';
+  const style = statusLabels[status] ? status.toLowerCase().replaceAll('_', '') : 'unknown';
+  return <span className={`badge badge-${style}`}><span className="badge-dot" aria-hidden="true" />{label}</span>;
 };
 
 export default StatusBadge;

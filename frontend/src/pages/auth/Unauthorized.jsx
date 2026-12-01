@@ -1,30 +1,37 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle } from 'lucide-react';
+import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { AuthContext } from '../../context/AuthContext';
+import { getPortalPath, PublicHeader } from '../PublicLayout';
 
 const Unauthorized = () => {
+  const { isAuthenticated, logout, user } = useContext(AuthContext);
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-bg)' }}>
-      <div className="flag-stripe" style={{ height: '6px' }}>
-        <div className="band-red"></div><div className="band-gold"></div><div className="band-red"></div>
-      </div>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="card" style={{ textAlign: 'center', maxWidth: '420px', padding: '3rem 2rem' }}>
-          <div style={{
-            width: '64px', height: '64px', borderRadius: '50%', margin: '0 auto 1.25rem',
-            background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}>
-            <AlertTriangle size={32} color="var(--color-warning)" />
+    <div className="civic-public">
+      <PublicHeader />
+      <main className="civic-container civic-access">
+        <section aria-labelledby="access-title">
+          <span className="civic-service-icon"><ShieldAlert size={26} aria-hidden="true" /></span>
+          <h1 id="access-title">Access restricted</h1>
+          <p>This page requires an account with a different role.</p>
+          <div className="civic-access-actions">
+            {isAuthenticated ? (
+              <>
+                <Link to={getPortalPath(user?.role)} className="civic-button civic-button-solid">
+                  Go to dashboard <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+                <button type="button" onClick={logout} className="civic-button civic-button-outline">
+                  Switch account
+                </button>
+              </>
+            ) : (
+              <Link to="/login" className="civic-button civic-button-solid">
+                Go to sign in <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            )}
           </div>
-          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--color-text)' }}>Access Denied</h1>
-          <p style={{ color: 'var(--color-text-muted)', marginBottom: '2rem', fontSize: '0.9rem', lineHeight: 1.6 }}>
-            You do not have the required permissions to access this section. Please log in with the correct role.
-          </p>
-          <Link to="/login" className="btn btn-primary" style={{ width: '100%', padding: '0.75rem' }}>
-            Return to Login
-          </Link>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 };

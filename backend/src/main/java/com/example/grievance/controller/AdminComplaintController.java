@@ -3,13 +3,16 @@ package com.example.grievance.controller;
 import com.example.grievance.dto.ApiResponse;
 import com.example.grievance.dto.AssignComplaintRequest;
 import com.example.grievance.dto.ComplaintResponse;
+import com.example.grievance.dto.EarlyWarningResponse;
 import com.example.grievance.security.CustomUserDetails;
 import com.example.grievance.service.ComplaintService;
+import com.example.grievance.service.EarlyWarningService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,6 +25,19 @@ import org.springframework.web.bind.annotation.*;
 public class AdminComplaintController {
 
     private final ComplaintService complaintService;
+    private final EarlyWarningService earlyWarningService;
+
+    @GetMapping("/early-warnings")
+    public ApiResponse<EarlyWarningResponse> getEarlyWarnings() {
+        return ApiResponse.success(earlyWarningService.getWarnings());
+    }
+
+    @GetMapping(value = "/early-warnings/history", produces = "text/csv")
+    public ResponseEntity<String> exportEarlyWarningHistory() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=complaint-counts.csv")
+                .body(earlyWarningService.exportDailyCounts());
+    }
 
     /**
      * Get all complaints (paginated).

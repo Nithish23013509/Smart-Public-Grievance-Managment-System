@@ -33,6 +33,10 @@ public class Complaint {
     private ComplaintCategory category;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "submission_category_id")
+    private ComplaintCategory submissionCategory;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 

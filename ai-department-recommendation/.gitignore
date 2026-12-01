@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .env
 data/
+ml/early_warning_model.ubj

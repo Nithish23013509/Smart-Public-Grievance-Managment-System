@@ -1,21 +1,13 @@
-import React from 'react';
-
 const ConfidenceMeter = ({ confidence, showLabel = true }) => {
-  const pct = Math.round((confidence || 0) * 100);
-  const level = pct >= 70 ? 'high' : pct >= 40 ? 'mid' : 'low';
+  const percent = Math.max(0, Math.min(100, Math.round((confidence || 0) * 100)));
+  const level = percent >= 70 ? 'high' : percent >= 40 ? 'mid' : 'low';
 
   return (
-    <div>
-      {showLabel && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            AI Confidence
-          </span>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{pct}%</span>
-        </div>
-      )}
-      <div className={`confidence-meter confidence-meter-${level}`}>
-        <div className="confidence-meter-fill" style={{ width: `${pct}%` }} />
+    <div className="meter-wrap">
+      {showLabel && <div className="meter-label" aria-hidden="true"><span>AI confidence</span><strong>{percent}%</strong></div>}
+      <div className={`confidence-meter confidence-meter-${level}`} role="meter" aria-label="AI confidence"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="confidence-meter-fill" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );

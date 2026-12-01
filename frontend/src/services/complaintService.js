@@ -104,6 +104,16 @@ const complaintService = {
   getAiAnalytics: async () => {
     const response = await api.get('/admin/complaints/ai/analytics');
     return response.data;
+  },
+
+  getEarlyWarnings: async (signal) => {
+    const response = await api.get('/admin/complaints/early-warnings', { signal });
+    return response.data.data;
+  },
+
+  exportEarlyWarningHistory: async () => {
+    const response = await api.get('/admin/complaints/early-warnings/history', { responseType: 'blob' });
+    return response.data;
   }
 };
 

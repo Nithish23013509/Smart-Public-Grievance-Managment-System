@@ -159,6 +159,7 @@ public class ComplaintService {
         complaint.setTitle(request.getTitle());
         complaint.setDescription(request.getDescription());
         complaint.setCategory(category);
+        complaint.setSubmissionCategory(category);
         complaint.setDepartment(department);
         complaint.setAiConfidence(aiConfidence);
         complaint.setAiDecision(aiDecision);
@@ -454,6 +455,9 @@ public class ComplaintService {
             Department newDepartment = departmentRepository.findById(request.getDepartmentId())
                     .orElseThrow(() -> new ResourceNotFoundException("Department not found with id: " + request.getDepartmentId()));
 
+            if (complaint.getSubmissionCategory() == null) {
+                complaint.setSubmissionCategory(complaint.getCategory());
+            }
             complaint.setCategory(newCategory);
             complaint.setDepartment(newDepartment);
             complaint.setAiOverrideReason(request.getOverrideReason());

@@ -1,8 +1,15 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import ErrorMessage from '../../components/common/ErrorMessage';
-import { Landmark, ShieldCheck, UserPlus } from 'lucide-react';
+import { AuthLayout, PasswordField, usePortalRedirect } from '../PublicLayout';
+
+const fields = [
+  { id: 'fullName', label: 'Full name', autoComplete: 'name', wide: true },
+  { id: 'email', label: 'Email address', type: 'email', autoComplete: 'email' },
+  { id: 'mobileNumber', label: 'Mobile number', type: 'tel', autoComplete: 'tel' },
+];
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -15,29 +22,24 @@ const Register = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const { register, isAuthenticated, user } = useContext(AuthContext);
+  const { register } = useContext(AuthContext);
   const navigate = useNavigate();
+  usePortalRedirect();
 
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      if (user.role === 'CITIZEN') navigate('/citizen/dashboard');
-      else if (user.role === 'OFFICER') navigate('/officer/dashboard');
-      else if (user.role === 'ADMIN') navigate('/admin/dashboard');
-    }
-  }, [isAuthenticated, user, navigate]);
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData(previous => ({ ...previous, [name]: value }));
+  };
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError('');
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      setLoading(false);
+      setError('Passwords do not match.');
       return;
     }
 
+    setLoading(true);
     const result = await register({
       fullName: formData.fullName,
       email: formData.email,
@@ -49,133 +51,42 @@ const Register = () => {
     if (result.success) {
       navigate('/login');
     } else {
-      let errStr = result.error;
-      if (typeof errStr === 'object') errStr = Object.values(errStr).join(', ');
-      setError(errStr);
+      const message = result.error;
+      setError(typeof message === 'object' && message ? Object.values(message).join(', ') : message);
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-shell">
-      <div className="flag-stripe" style={{ height: '6px' }}>
-        <div className="band-red"></div>
-        <div className="band-gold"></div>
-        <div className="band-red"></div>
-      </div>
+    <AuthLayout title="Create an account" description="Register as a citizen to submit and track complaints."
+      footer={<>Already registered? <Link to="/login">Sign in</Link></>}>
+      <ErrorMessage message={error} />
+      <form className="civic-auth-form civic-auth-grid" onSubmit={handleSubmit} aria-busy={loading}>
+        {fields.map(({ id, label, type = 'text', autoComplete, wide }) => (
+          <div className={wide ? 'civic-field civic-field-wide' : 'civic-field'} key={id}>
+            <label htmlFor={id}>{label}</label>
+            <input id={id} name={id} type={type} autoComplete={autoComplete}
+              value={formData[id]} onChange={handleChange} required />
+          </div>
+        ))}
 
-      <div className="auth-stage">
-        <div className="auth-panel reveal-in">
-          <div className="auth-heading">
-            <div className="official-seal official-seal--large">
-              <Landmark size={30} strokeWidth={2.2} />
-            </div>
-            <div className="official-kicker auth-kicker">
-              <ShieldCheck size={15} /> Verified Citizen Service
-            </div>
-            <h2>Citizen Registration</h2>
-            <p>Register to submit and track public grievances</p>
-          </div>
+        <PasswordField id="register-password" name="password" label="Password" hint="At least 8 characters"
+          autoComplete="new-password" required minLength={8}
+          value={formData.password} onChange={handleChange} />
+        <PasswordField id="confirm-password" name="confirmPassword" label="Confirm password"
+          autoComplete="new-password" required value={formData.confirmPassword} onChange={handleChange} />
 
-          <div className="card auth-card">
-            <ErrorMessage message={error} />
-            <form onSubmit={handleSubmit}>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="form-group col-span-2">
-                  <label className="form-label">Full Name *</label>
-                  <input
-                    type="text"
-                    name="fullName"
-                    className="form-control"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    placeholder="Enter your full name"
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Email Address *</label>
-                  <input
-                    type="email"
-                    name="email"
-                    className="form-control"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="your.email@example.com"
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Mobile Number *</label>
-                  <input
-                    type="text"
-                    name="mobileNumber"
-                    className="form-control"
-                    value={formData.mobileNumber}
-                    onChange={handleChange}
-                    placeholder="10-digit mobile number"
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Password *</label>
-                  <input
-                    type="password"
-                    name="password"
-                    className="form-control"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="Min 8 characters"
-                    required
-                    minLength="8"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Confirm Password *</label>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    className="form-control"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    placeholder="Re-enter password"
-                    required
-                  />
-                </div>
-                <div className="form-group col-span-2">
-                  <label className="form-label">Address</label>
-                  <textarea
-                    name="address"
-                    className="form-control"
-                    rows="2"
-                    value={formData.address}
-                    onChange={handleChange}
-                    placeholder="Your residential address"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <button type="submit" className="btn btn-primary auth-submit" disabled={loading}>
-                    <UserPlus size={18} />
-                    {loading ? 'Registering...' : 'Register as Citizen'}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-
-          <div className="auth-links">
-            Already registered? <Link to="/login">Login here</Link>
-          </div>
-          <div className="auth-back-link">
-            <Link to="/">Back to Home</Link>
-          </div>
+        <div className="civic-field civic-field-wide">
+          <label htmlFor="address">Address <span className="civic-optional">(optional)</span></label>
+          <textarea name="address" id="address" rows={2} autoComplete="street-address"
+            value={formData.address} onChange={handleChange} />
         </div>
-      </div>
 
-      <div className="auth-footer">
-        Copyright 2026 Smart Public Grievance Management System
-      </div>
-    </div>
+        <button type="submit" className="civic-button civic-button-solid civic-form-action civic-field-wide" disabled={loading}>
+          {loading ? 'Creating account…' : 'Create account'} <ArrowRight size={18} aria-hidden="true" />
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

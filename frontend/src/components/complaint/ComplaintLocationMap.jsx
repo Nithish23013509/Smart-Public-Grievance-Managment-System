@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { LocateFixed, MapPin, MapPinOff } from 'lucide-react';
+import ErrorMessage from '../common/ErrorMessage';
 import {
   APIProvider,
   Map,
@@ -79,9 +81,7 @@ function LocationSearch({ onPlaceSelect }) {
   }, [map, placesLibrary, onPlaceSelect]);
 
   return (
-    <div style={{ width: '100%', marginBottom: '12px' }}>
-      <div ref={containerRef} style={{ width: '100%' }} />
-    </div>
+    <div ref={containerRef} className="complaint-map-search" />
   );
 }
 
@@ -236,12 +236,7 @@ function MapContent({ position, onLocationChange, onAddressFound, onLocationDeta
   }, [map, position]);
 
   return (
-    <div
-      style={{
-        width: '100%',
-        height: '400px',
-      }}
-    >
+    <div className="complaint-map-viewport">
       <Map
         defaultCenter={DEFAULT_CENTER}
         defaultZoom={7}
@@ -292,6 +287,9 @@ const ComplaintLocationMap = ({
   onAddressChange,
   onLocationDetailsDetected,
 }) => {
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const [position, setPosition] = useState(
     latitude && longitude
       ? {
@@ -336,13 +334,16 @@ const ComplaintLocationMap = ({
   );
 
   const handleUseMyLocation = () => {
+    setLocationError('');
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      setLocationError('Geolocation is unavailable in this browser.');
       return;
     }
 
+    setIsLocating(true);
     navigator.geolocation.getCurrentPosition(
       (location) => {
+        setIsLocating(false);
         const lat = location.coords.latitude;
         const lng = location.coords.longitude;
 
@@ -353,23 +354,23 @@ const ComplaintLocationMap = ({
         });
       },
       (error) => {
-        console.error('Geolocation error:', error);
+        setIsLocating(false);
 
         switch (error.code) {
           case error.PERMISSION_DENIED:
-            alert('Location permission was denied.');
+            setLocationError('Location permission was denied.');
             break;
 
           case error.POSITION_UNAVAILABLE:
-            alert('Unable to determine your current location.');
+            setLocationError('Unable to determine your current location.');
             break;
 
           case error.TIMEOUT:
-            alert('Location request timed out.');
+            setLocationError('Location request timed out.');
             break;
 
           default:
-            alert('Unable to get your current location.');
+            setLocationError('Unable to get your current location.');
         }
       },
       {
@@ -382,127 +383,37 @@ const ComplaintLocationMap = ({
 
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
-  if (!apiKey) {
-    return (
-      <div style={{ padding: '2rem', textAlign: 'center', background: '#f8f9fa', borderRadius: '12px', border: '1px solid #e9ecef' }}>
-        Google Maps API key is not configured.
-      </div>
-    );
-  }
-
   return (
-    <APIProvider
-      apiKey={apiKey}
-      libraries={['places', 'geocoding']}
-    >
-      <style>
-        {`
-          .custom-autocomplete {
-            width: 100%;
-            display: block;
-            color-scheme: light;
-            background: transparent;
-            --pac-background-color: transparent;
-          }
-          .custom-autocomplete::part(input) {
-            background-color: #ffffff;
-            color: #1a1a2e;
-            border: 1.5px solid #d4d7dd;
-            padding: 12px 16px 12px 40px; /* Leave space for icon */
-            border-radius: 10px;
-            font-size: 0.95rem;
-            width: 100%;
-            transition: all 0.28s ease;
-            font-family: inherit;
-            box-sizing: border-box;
-            margin: 0;
-          }
-          .custom-autocomplete::part(input):focus {
-            outline: none;
-            border-color: #a61416;
-            box-shadow: 0 0 0 4px rgba(166,20,22,0.1);
-          }
-          .custom-autocomplete::part(icon) {
-            color: #a61416;
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-          }
-        `}
-      </style>
-      
-      <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-        {/* Search Bar outside of the Map completely */}
-        <LocationSearch onPlaceSelect={handleLocationChange} />
-
-        <div
-          style={{
-            width: '100%',
-            borderRadius: '12px',
-            overflow: 'hidden',
-            position: 'relative',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-sm)',
-            marginBottom: '1rem'
-          }}
-        >
+    <div className="complaint-map">
+      {apiKey && !mapUnavailable ? (
+        <APIProvider apiKey={apiKey} libraries={['places', 'geocoding']} onError={() => setMapUnavailable(true)}>
+          <LocationSearch onPlaceSelect={handleLocationChange} />
           <MapContent
             position={position}
             onLocationChange={handleLocationChange}
             onAddressFound={handleAddressFound}
             onLocationDetailsDetected={onLocationDetailsDetected}
           />
+        </APIProvider>
+      ) : (
+        <div className="complaint-map-unavailable" role="status">
+          <MapPinOff size={20} aria-hidden="true" />
+          <div><strong>Map unavailable</strong><p>You can enter the district and address manually.</p></div>
         </div>
-
-        <div>
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={handleUseMyLocation}
-            style={{
-              width: '100%',
-              justifyContent: 'center',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
-          >
-            <span style={{ fontSize: '1.1rem' }}>📍</span> Use My Current Location
-          </button>
-
-          {position && (
-            <div
-              style={{
-                marginTop: '1rem',
-                padding: '1rem 1.25rem',
-                background: 'rgba(166,20,22,0.04)',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid rgba(166,20,22,0.1)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.2rem' }}>
-                  Location Selected
-                </div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
-                  <span style={{ fontWeight: 600 }}>Lat:</span> {position.lat.toFixed(6)} <span style={{ margin: '0 6px', color: 'rgba(0,0,0,0.1)' }}>|</span> <span style={{ fontWeight: 600 }}>Lng:</span> {position.lng.toFixed(6)}
-                </div>
-              </div>
-              <div style={{
-                width: '32px', height: '32px', borderRadius: '50%', background: 'var(--color-primary)', 
-                color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-primary)'
-              }}>
-                ✓
-              </div>
-            </div>
-          )}
+      )}
+      {apiKey && (
+        <button type="button" className="btn btn-outline complaint-map-locate" onClick={handleUseMyLocation} disabled={isLocating}>
+          <LocateFixed size={18} aria-hidden="true" /> {isLocating ? 'Finding your location…' : 'Use my current location'}
+        </button>
+      )}
+      <ErrorMessage message={locationError} />
+      {position && (
+        <div className="complaint-map-selection" role="status">
+          <MapPin size={18} aria-hidden="true" />
+          <div><strong>Location selected</strong><p>{position.lat.toFixed(6)}, {position.lng.toFixed(6)}</p></div>
         </div>
-      </div>
-    </APIProvider>
+      )}
+    </div>
   );
 };
 

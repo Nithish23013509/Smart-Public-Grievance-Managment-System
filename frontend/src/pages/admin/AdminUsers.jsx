@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Users } from 'lucide-react';
 import userService from '../../services/userService';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import './admin.css';
+
+const roleLabels = { ADMIN: 'Administrator', OFFICER: 'Officer', CITIZEN: 'Citizen' };
 
 const AdminUsers = () => {
   const [users, setUsers] = useState([]);
@@ -9,60 +13,56 @@ const AdminUsers = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      try { const r = await userService.getAllUsers(); if (r.success) setUsers(r.data); }
-      catch (err) { setError('Failed to load users'); }
-      finally { setLoading(false); }
-    };
-    fetchUsers();
+    let active = true;
+    userService.getAllUsers()
+      .then(response => {
+        if (!response.success) throw new Error('Could not load users');
+        if (active) setUsers(response.data);
+      })
+      .catch(() => { if (active) setError('Could not load user accounts.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  if (loading) return <LoadingSpinner />;
-
-  const getRoleColor = (role) => {
-    if (role === 'ADMIN') return 'var(--color-error)';
-    if (role === 'OFFICER') return 'var(--color-info)';
-    return 'var(--color-text)';
-  };
-
   return (
-    <div>
-      <div style={{ marginBottom: '1.75rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-text)' }}>User Management</h1>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginTop: '0.15rem' }}>System users and their roles</p>
-      </div>
-      <ErrorMessage message={error} />
-      
-      <div className="card">
-        <div style={{ overflowX: 'auto' }}>
-          <table>
-            <thead>
-              <tr><th>ID</th><th>Name</th><th>Email</th><th>Mobile</th><th>Role</th></tr>
-            </thead>
-            <tbody>
-              {users.map(u => (
-                <tr key={u.id}>
-                  <td style={{ fontWeight: 600 }}>#{u.id}</td>
-                  <td>{u.fullName}</td>
-                  <td>{u.email}</td>
-                  <td>{u.mobileNumber}</td>
-                  <td>
-                    <span style={{
-                      display: 'inline-flex', padding: '0.2rem 0.65rem', borderRadius: '9999px',
-                      fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em',
-                      background: u.role === 'ADMIN' ? '#fef2f2' : u.role === 'OFFICER' ? '#eff6ff' : '#f3f4f6',
-                      color: getRoleColor(u.role)
-                    }}>{u.role}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <div className="admin-view">
+      <header className="page-heading">
+        <div className="page-heading-copy">
+          <h1>Users & officers</h1>
+          <p>Browse the sample accounts and their portal roles.</p>
         </div>
-        <p style={{ marginTop: '1.25rem', color: 'var(--color-text-muted)', fontSize: '0.8rem', fontStyle: 'italic' }}>
-          Full user management capabilities will be available in Phase 2.
-        </p>
-      </div>
+      </header>
+      <ErrorMessage message={error} />
+      <section className="card admin-table-card" aria-labelledby="admin-users-title" aria-busy={loading}>
+        <div className="admin-section-heading">
+          <h2 className="section-title" id="admin-users-title">Account directory</h2>
+          {!loading && !error && <span className="admin-count">{users.length} {users.length === 1 ? 'account' : 'accounts'}</span>}
+        </div>
+        {loading ? <LoadingSpinner /> : !error && (
+          users.length ? (
+            <div className="data-table-scroll" role="region" aria-label="Account directory table" tabIndex={0}>
+              <table className="admin-table admin-directory-table">
+                <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Mobile</th><th scope="col">Role</th></tr></thead>
+                <tbody>
+                  {users.map(user => (
+                    <tr key={user.id}>
+                      <th scope="row">
+                        <span className="admin-directory-name">
+                          <span className="admin-icon-tile" aria-hidden="true">{user.fullName?.trim().charAt(0).toUpperCase() || '?'}</span>
+                          <span><strong>{user.fullName}</strong><small>#{user.id}</small></span>
+                        </span>
+                      </th>
+                      <td>{user.email}</td>
+                      <td>{user.mobileNumber}</td>
+                      <td><span className={`badge admin-role admin-role--${user.role?.toLowerCase()}`}>{roleLabels[user.role] || user.role}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="empty-state"><Users size={25} aria-hidden="true" /><p>No accounts to display.</p></div>
+        )}
+      </section>
     </div>
   );
 };

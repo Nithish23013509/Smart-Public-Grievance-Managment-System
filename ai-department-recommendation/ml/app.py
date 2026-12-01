@@ -3,6 +3,7 @@ import logging
 import os
 
 from recommendation_service import recommend
+from early_warning import early_warning_api
 from embedding_service import (
     generate_embedding,
     generate_embeddings_batch,
@@ -14,6 +15,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+app.register_blueprint(early_warning_api)
 
 
 @app.get("/health")

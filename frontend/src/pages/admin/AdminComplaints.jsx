@@ -1,83 +1,93 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react';
 import complaintService from '../../services/complaintService';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import './admin.css';
+
+const PAGE_SIZE = 15;
+const formatDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 
 const AdminComplaints = () => {
-  const [complaints, setComplaints] = useState([]);
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
 
-  useEffect(() => { fetchComplaints(page); }, [page]);
+  useEffect(() => {
+    let active = true;
+    complaintService.getAllComplaints(page, PAGE_SIZE)
+      .then(response => {
+        if (!response.success) throw new Error('Could not load complaints');
+        if (active) setResult(response.data);
+      })
+      .catch(() => { if (active) setError('Could not load complaints.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page]);
 
-  const fetchComplaints = async (pageNumber) => {
+  const changePage = nextPage => {
     setLoading(true);
-    try {
-      const response = await complaintService.getAllComplaints(pageNumber, 15);
-      if (response.success) {
-        setComplaints(response.data.content || []);
-        setTotalPages(response.data.totalPages || 1);
-      }
-    } catch (err) { setError('Failed to load system complaints'); }
-    finally { setLoading(false); }
+    setError('');
+    setPage(nextPage);
   };
 
-  if (loading && complaints.length === 0) return <LoadingSpinner />;
+  const complaints = result?.content ?? [];
+  const total = result?.totalElements ?? complaints.length;
+  const totalPages = result?.totalPages ?? 0;
 
   return (
-    <div>
-      <div style={{ marginBottom: '1.75rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-text)' }}>All Complaints</h1>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginTop: '0.15rem' }}>System-wide grievance registry</p>
-      </div>
-      
+    <div className="admin-view">
+      <header className="page-heading">
+        <div className="page-heading-copy">
+          <h1>All complaints</h1>
+          <p>Review submitted reports, track their status, and manage assignments.</p>
+        </div>
+      </header>
+
       <ErrorMessage message={error} />
-      
-      <div className="card">
-        {complaints.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--color-text-muted)' }}>No complaints in the system.</div>
-        ) : (
-          <>
-            <div style={{ overflowX: 'auto' }}>
-              <table>
+      <section className="card admin-table-card" aria-labelledby="complaint-registry-title" aria-busy={loading}>
+        <div className="admin-section-heading">
+          <h2 className="section-title" id="complaint-registry-title">Complaint registry</h2>
+          {result && <span className="admin-count">{total.toLocaleString('en-IN')} {total === 1 ? 'report' : 'reports'}</span>}
+        </div>
+        {loading ? <LoadingSpinner /> : !error && (
+          complaints.length ? (
+            <div className="data-table-scroll" tabIndex={0} role="region" aria-label="Complaint registry table">
+              <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Complaint ID</th><th>Citizen</th><th>Category</th><th>Department</th><th>Officer</th><th>Status</th><th>Date</th><th>Action</th>
+                    <th scope="col">Complaint</th><th scope="col">Citizen</th><th scope="col">Category</th>
+                    <th scope="col">Assignment</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {complaints.map(c => (
-                    <tr key={c.id}>
-                      <td style={{ fontWeight: 600 }}>{c.complaintNumber}</td>
-                      <td style={{ fontSize: '0.85rem' }}>{c.citizenName}</td>
-                      <td style={{ fontSize: '0.85rem' }}>{c.categoryName}</td>
-                      <td style={{ fontSize: '0.85rem' }}>{c.departmentName}</td>
-                      <td style={{ fontSize: '0.85rem', color: c.assignedOfficerName ? 'inherit' : 'var(--color-error)', fontWeight: c.assignedOfficerName ? 400 : 600 }}>
-                        {c.assignedOfficerName || 'Unassigned'}
-                      </td>
-                      <td><StatusBadge status={c.status} /></td>
-                      <td style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{new Date(c.createdAt).toLocaleDateString()}</td>
-                      <td><Link to={`/admin/complaints/${c.id}`} style={{ fontWeight: 600 }}>Manage</Link></td>
+                  {complaints.map(complaint => (
+                    <tr key={complaint.id}>
+                      <th scope="row" className="admin-table-identity"><strong>{complaint.title || complaint.complaintNumber}</strong><small>{complaint.complaintNumber}</small></th>
+                      <td>{complaint.citizenName}</td>
+                      <td>{complaint.categoryName}</td>
+                      <td><strong>{complaint.departmentName || 'Pending department'}</strong><small>{complaint.assignedOfficerName || 'Unassigned'}</small></td>
+                      <td><StatusBadge status={complaint.status} /></td>
+                      <td className="admin-no-wrap">{complaint.createdAt ? formatDate.format(new Date(complaint.createdAt)) : '—'}</td>
+                      <td><Link className="admin-text-link" to={`/admin/complaints/${complaint.id}`} aria-label={`Manage ${complaint.complaintNumber}`}>Manage <ArrowUpRight size={14} aria-hidden="true" /></Link></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            
-            {totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--color-border)' }}>
-                <button className="btn btn-outline" disabled={page === 0} onClick={() => setPage(p => Math.max(0, p - 1))}>← Previous</button>
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>Page {page + 1} of {totalPages}</span>
-                <button className="btn btn-outline" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>Next →</button>
-              </div>
-            )}
-          </>
+          ) : <div className="empty-state"><ClipboardList size={25} aria-hidden="true" /><p>No complaints have been submitted yet.</p></div>
         )}
-      </div>
+        {totalPages > 1 && (
+          <nav className="admin-pagination" aria-label="Complaint pages">
+            <button className="btn btn-outline" disabled={loading || page === 0} onClick={() => changePage(page - 1)}><ChevronLeft size={16} aria-hidden="true" /> Previous</button>
+            <span>Page {page + 1} of {totalPages}</span>
+            <button className="btn btn-outline" disabled={loading || page >= totalPages - 1} onClick={() => changePage(page + 1)}>Next <ChevronRight size={16} aria-hidden="true" /></button>
+          </nav>
+        )}
+      </section>
     </div>
   );
 };
