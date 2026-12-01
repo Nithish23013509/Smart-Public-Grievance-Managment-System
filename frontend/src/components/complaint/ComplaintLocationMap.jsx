@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LocateFixed, MapPin, MapPinOff } from 'lucide-react';
 import ErrorMessage from '../common/ErrorMessage';
@@ -15,6 +16,7 @@ const DEFAULT_CENTER = {
 };
 
 function LocationSearch({ onPlaceSelect }) {
+  const { t, language } = useLanguage();
   const map = useMap();
   const placesLibrary = useMapsLibrary('places');
   const containerRef = useRef(null);
@@ -28,7 +30,6 @@ function LocationSearch({ onPlaceSelect }) {
     autocomplete.classList.add('custom-autocomplete');
 
     autocomplete.includedRegionCodes = ['in'];
-    autocomplete.placeholder = 'Search location in India...';
 
     containerRef.current.innerHTML = '';
     containerRef.current.appendChild(autocomplete);
@@ -80,6 +81,14 @@ function LocationSearch({ onPlaceSelect }) {
     };
   }, [map, placesLibrary, onPlaceSelect]);
 
+  useEffect(() => {
+    const autocomplete = containerRef.current?.firstElementChild;
+    if (autocomplete) {
+      autocomplete.placeholder = t('Search location in India...');
+      autocomplete.requestedLanguage = language;
+    }
+  }, [map, placesLibrary, onPlaceSelect, t, language]);
+
   return (
     <div ref={containerRef} className="complaint-map-search" />
   );
@@ -121,6 +130,7 @@ function ReverseGeocoder({ position, onAddressFound, onLocationDetailsDetected }
             lng: Number(lng),
           },
           region: 'IN',
+          // District lookup expects the canonical English name.
           language: 'en',
         });
 
@@ -205,6 +215,7 @@ function ReverseGeocoder({ position, onAddressFound, onLocationDetailsDetected }
 }
 
 function MapContent({ position, onLocationChange, onAddressFound, onLocationDetailsDetected }) {
+  const { t } = useLanguage();
   const map = useMap();
 
   const handleMapClick = useCallback(
@@ -252,7 +263,7 @@ function MapContent({ position, onLocationChange, onAddressFound, onLocationDeta
         {position && (
           <AdvancedMarker
             position={position}
-            title="Complaint Location"
+            title={t('Complaint Location')}
             draggable={true}
             onDragEnd={(event) => {
               const latLng = event.latLng;
@@ -287,6 +298,8 @@ const ComplaintLocationMap = ({
   onAddressChange,
   onLocationDetailsDetected,
 }) => {
+  const { t, language } = useLanguage();
+  const mapLanguage = useRef(language);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [mapUnavailable, setMapUnavailable] = useState(false);
@@ -386,7 +399,7 @@ const ComplaintLocationMap = ({
   return (
     <div className="complaint-map">
       {apiKey && !mapUnavailable ? (
-        <APIProvider apiKey={apiKey} libraries={['places', 'geocoding']} onError={() => setMapUnavailable(true)}>
+        <APIProvider apiKey={apiKey} language={mapLanguage.current} libraries={['places', 'geocoding']} onError={() => setMapUnavailable(true)}>
           <LocationSearch onPlaceSelect={handleLocationChange} />
           <MapContent
             position={position}
@@ -398,19 +411,19 @@ const ComplaintLocationMap = ({
       ) : (
         <div className="complaint-map-unavailable" role="status">
           <MapPinOff size={20} aria-hidden="true" />
-          <div><strong>Map unavailable</strong><p>You can enter the district and address manually.</p></div>
+          <div><strong>{t('Map unavailable')}</strong><p>{t('You can enter the district and address manually.')}</p></div>
         </div>
       )}
       {apiKey && (
         <button type="button" className="btn btn-outline complaint-map-locate" onClick={handleUseMyLocation} disabled={isLocating}>
-          <LocateFixed size={18} aria-hidden="true" /> {isLocating ? 'Finding your location…' : 'Use my current location'}
+          <LocateFixed size={18} aria-hidden="true" /> {isLocating ? t('Finding your location…') : t('Use my current location')}
         </button>
       )}
       <ErrorMessage message={locationError} />
       {position && (
         <div className="complaint-map-selection" role="status">
           <MapPin size={18} aria-hidden="true" />
-          <div><strong>Location selected</strong><p>{position.lat.toFixed(6)}, {position.lng.toFixed(6)}</p></div>
+          <div><strong>{t('Location selected')}</strong><p>{position.lat.toFixed(6)}, {position.lng.toFixed(6)}</p></div>
         </div>
       )}
     </div>

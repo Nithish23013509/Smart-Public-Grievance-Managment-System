@@ -692,3 +692,28 @@ tbody tr:hover td { background: #fbf8f6; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+.language-select {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding-inline: .45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.language-select select {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 .85rem / 1.5 var(--font-family);
+  cursor: pointer;
+}
+html[lang='ta'] {
+  --font-family: 'Noto Sans Tamil', 'Nirmala UI', 'Tamil Sangam MN', system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+html[lang='ta'] :is(h1, h2, h3, h4) { line-height: 1.4; letter-spacing: normal; }
+html[lang='ta'] .bottom-nav-item { white-space: normal; overflow-wrap: anywhere; text-align: center; }

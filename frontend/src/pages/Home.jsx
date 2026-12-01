@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/LanguageContext';
+import LanguageSelect from '../components/common/LanguageSelect';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -55,12 +57,14 @@ function FlagStripe() {
 }
 
 function LandingHeader() {
+  const { t } = useLanguage();
   return (
     <>
       <div className="top-gov-banner">
         <div className="container top-gov-banner__inner">
-          <span>Government of Tamil Nadu | Official Public Grievance Redressal Portal</span>
+          <span>{t('Government of Tamil Nadu | Official Public Grievance Redressal Portal')}</span>
           <div className="top-gov-banner__contact">
+            <LanguageSelect />
             <span><Phone size={12} aria-hidden="true" /> 1800-XXX-XXXX</span>
             <span><Mail size={12} aria-hidden="true" /> grievance@tn.gov.in</span>
           </div>
@@ -69,21 +73,21 @@ function LandingHeader() {
       <FlagStripe />
       <header className="public-header">
         <div className="container public-header__inner">
-          <Link to="/" className="gov-brand" aria-label="Smart Public Grievance home">
+          <Link to="/" className="gov-brand" aria-label={t('Smart Public Grievance home')}>
             <div className="official-seal">
               <Landmark size={25} strokeWidth={2.2} aria-hidden="true" />
             </div>
             <div>
-              <div className="gov-brand__title">Smart Public Grievance</div>
-              <div className="gov-brand__subtitle">Management System</div>
+              <div className="gov-brand__title">{t('Smart Public Grievance')}</div>
+              <div className="gov-brand__subtitle">{t('Management System')}</div>
             </div>
           </Link>
-          <nav className="public-nav" aria-label="Primary navigation">
-            <Link to="/">Home</Link>
-            <a href="#services">Services</a>
-            <a href="#process">Process</a>
-            <Link to="/login" className="btn btn-outline">Login</Link>
-            <Link to="/register" className="btn btn-primary">Register</Link>
+          <nav className="public-nav" aria-label={t('Primary navigation')}>
+            <Link to="/">{t('Home')}</Link>
+            <a href="#services">{t('Services')}</a>
+            <a href="#process">{t('Process')}</a>
+            <Link to="/login" className="btn btn-outline">{t('Login')}</Link>
+            <Link to="/register" className="btn btn-primary">{t('Register')}</Link>
           </nav>
         </div>
       </header>
@@ -92,40 +96,41 @@ function LandingHeader() {
 }
 
 function LandingFooter() {
+  const { t } = useLanguage();
   return (
     <footer className="public-footer">
       <FlagStripe />
       <div className="container public-footer__grid">
         <div>
           <div className="public-footer__brand">
-            <Landmark size={18} aria-hidden="true" /> Smart Public Grievance
+            <Landmark size={18} aria-hidden="true" /> {t('Smart Public Grievance')}
           </div>
           <p>
-            An official public grievance redressal service for transparent,
-            efficient, and accountable civic administration.
+            {t('An official public grievance redressal service for transparent, efficient, and accountable civic administration.')}
           </p>
         </div>
         <div>
-          <h4>Quick Links</h4>
-          <Link to="/login">Citizen Login</Link>
-          <Link to="/register">New Registration</Link>
-          <a href="#process">Process</a>
+          <h4>{t('Quick Links')}</h4>
+          <Link to="/login">{t('Citizen Login')}</Link>
+          <Link to="/register">{t('New Registration')}</Link>
+          <a href="#process">{t('Process')}</a>
         </div>
         <div>
-          <h4>Contact</h4>
+          <h4>{t('Contact')}</h4>
           <span><Phone size={13} aria-hidden="true" /> 1800-XXX-XXXX</span>
           <span><Mail size={13} aria-hidden="true" /> grievance@tn.gov.in</span>
-          <span><MapPin size={13} aria-hidden="true" /> Secretariat, Chennai</span>
+          <span><MapPin size={13} aria-hidden="true" /> {t('Secretariat, Chennai')}</span>
         </div>
       </div>
       <div className="public-footer__bottom">
-        <div className="container">Copyright 2026 Smart Public Grievance Management System. All rights reserved.</div>
+        <div className="container">{t('Copyright 2026 Smart Public Grievance Management System. All rights reserved.')}</div>
       </div>
     </footer>
   );
 }
 
 const Home = () => {
+  const { t } = useLanguage();
   usePortalRedirect();
   const landingRef = useRef(null);
 
@@ -149,25 +154,25 @@ const Home = () => {
 
   return (
     <div className="civic-public civic-landing" ref={landingRef}>
-      <a className="civic-skip" href="#civic-main">Skip to main content</a>
+      <a className="civic-skip" href="#civic-main">{t('Skip to main content')}</a>
       <LandingHeader />
       <main id="civic-main" tabIndex={-1}>
         <section className="civic-container civic-hero-area" aria-labelledby="civic-title">
           <div className="civic-hero">
             <div className="civic-hero-copy">
-              <h1 id="civic-title"><span>Report an issue.</span>{' '}<em>Track the response.</em></h1>
-              <p>Tell your local authorities what needs attention and follow your complaint from submission to resolution.</p>
+              <h1 id="civic-title"><span>{t('Report an issue.')}</span>{' '}<em>{t('Track the response.')}</em></h1>
+              <p>{t('Tell your local authorities what needs attention and follow your complaint from submission to resolution.')}</p>
               <div className="civic-hero-actions">
                 <Link to="/register" className="civic-button civic-button-solid">
-                  Report a complaint <ArrowRight size={19} aria-hidden="true" />
+                  {t('Report a complaint')} <ArrowRight size={19} aria-hidden="true" />
                 </Link>
                 <Link to="/login" className="civic-button civic-button-outline">
-                  <Search size={18} aria-hidden="true" /> Track a complaint
+                  <Search size={18} aria-hidden="true" /> {t('Track a complaint')}
                 </Link>
               </div>
             </div>
             <div className="civic-hero-photo">
-              <img src="/civic-street.webp" alt="Residents walking along a tree-lined street in Tamil Nadu." width={1280} height={960} fetchPriority="high" />
+              <img src="/civic-street.webp" alt={t('Residents walking along a tree-lined street in Tamil Nadu.')} width={1280} height={960} fetchPriority="high" />
             </div>
           </div>
         </section>
@@ -175,16 +180,16 @@ const Home = () => {
         <section className="civic-services" id="services" aria-labelledby="civic-services-title">
           <div className="civic-container">
             <header className="civic-section-heading" data-landing-reveal>
-              <h2 id="civic-services-title">What you can do</h2>
-              <a href="#process" className="civic-text-link">How it works <ArrowDown size={17} aria-hidden="true" /></a>
+              <h2 id="civic-services-title">{t('What you can do')}</h2>
+              <a href="#process" className="civic-text-link">{t('How it works')} <ArrowDown size={17} aria-hidden="true" /></a>
             </header>
             <div className="civic-services-grid">
               {services.map(({ icon: Icon, title, description }) => (
                 <article className="civic-service" key={title} data-landing-reveal {...spotlightEvents}>
                   <span className="civic-service-icon" aria-hidden="true"><Icon size={22} /></span>
                   <div>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
+                    <h3>{t(title)}</h3>
+                    <p>{t(description)}</p>
                   </div>
                 </article>
               ))}
@@ -195,15 +200,15 @@ const Home = () => {
         <section className="civic-process" id="process" aria-labelledby="civic-process-title">
           <div className="civic-container civic-process-inner">
             <div data-landing-reveal>
-              <h2 id="civic-process-title">How it works</h2>
-              <p>Submit and track complaints from your citizen account.</p>
+              <h2 id="civic-process-title">{t('How it works')}</h2>
+              <p>{t('Submit and track complaints from your citizen account.')}</p>
             </div>
             <ol role="list">
               {steps.map(({ title, description, to }, index) => (
                 <li key={title} data-landing-reveal {...spotlightEvents}>
                   <span className="civic-step-number" aria-hidden="true">{index + 1}</span>
-                  <div><h3>{title}</h3><p>{description}</p></div>
-                  {to && <Link to={to} aria-label={title} className="civic-step-link"><ArrowUpRight size={18} aria-hidden="true" /></Link>}
+                  <div><h3>{t(title)}</h3><p>{t(description)}</p></div>
+                  {to && <Link to={to} aria-label={t(title)} className="civic-step-link"><ArrowUpRight size={18} aria-hidden="true" /></Link>}
                 </li>
               ))}
             </ol>

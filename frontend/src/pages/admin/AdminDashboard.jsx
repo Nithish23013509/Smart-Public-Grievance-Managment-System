@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, ArrowRight, ArrowUpRight, BarChart3, BellRing, Building2, ClipboardList, Users } from 'lucide-react';
@@ -15,6 +16,7 @@ const management = [
 ];
 
 const AdminDashboard = () => {
+  const { t, formatCount } = useLanguage();
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,8 +44,8 @@ const AdminDashboard = () => {
     <div className="admin-view">
       <header className="page-heading">
         <div className="page-heading-copy">
-          <h1>Admin overview</h1>
-          <p>Monitor complaint intake and manage how reports are handled.</p>
+          <h1>{t('Admin overview')}</h1>
+          <p>{t('Monitor complaint intake and manage how reports are handled.')}</p>
         </div>
       </header>
 
@@ -51,20 +53,20 @@ const AdminDashboard = () => {
       <div className="admin-overview-grid">
         <section className="admin-overview-hero" aria-labelledby="admin-registry-title">
           <ClipboardList aria-hidden="true" className="admin-hero-decoration" />
-          <span className="admin-hero-label"><Activity size={16} aria-hidden="true" /> Complaint registry</span>
+          <span className="admin-hero-label"><Activity size={16} aria-hidden="true" /> {t('Complaint registry')}</span>
           {summary ? (
-            <h2 id="admin-registry-title"><span>{(summary.totalElements ?? complaints.length).toLocaleString('en-IN')}</span> total complaints</h2>
-          ) : <h2 id="admin-registry-title">Manage complaints</h2>}
-          <p>Review citizen reports and assign them to the appropriate departments and officers.</p>
+            <h2 id="admin-registry-title"><span>{formatCount(summary.totalElements ?? complaints.length)}</span> {t('total complaints')}</h2>
+          ) : <h2 id="admin-registry-title">{t('Manage complaints')}</h2>}
+          <p>{t('Review citizen reports and assign them to the appropriate departments and officers.')}</p>
           <Link to="/admin/complaints" className="btn admin-hero-button">
-            Open complaint registry <ArrowUpRight size={16} aria-hidden="true" />
+            {t('Open complaint registry')} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </section>
 
         <section className="card admin-status-summary" aria-labelledby="admin-stage-title">
           <div>
-            <h2 className="section-title" id="admin-stage-title">Complaint status</h2>
-            {summary && <p className="admin-muted">Based on {complaints.length} reports in the snapshot below.</p>}
+            <h2 className="section-title" id="admin-stage-title">{t('Complaint status')}</h2>
+            {summary && <p className="admin-muted">{t('Based on {count} reports in the snapshot below.', { count: complaints.length })}</p>}
           </div>
           {loading ? <LoadingSpinner /> : summary ? (
             <ul className="admin-status-list">
@@ -72,21 +74,21 @@ const AdminDashboard = () => {
                 const count = complaints.filter(complaint => values.includes(complaint.status)).length;
                 return (
                   <li className={`admin-status-row admin-status-row--${tone}`} key={label}>
-                    <div><span>{label}</span><strong>{count}</strong></div>
+                    <div><span>{t(label)}</span><strong>{count}</strong></div>
                     <div className="admin-bar-track" aria-hidden="true"><span style={{ width: `${complaints.length ? count / complaints.length * 100 : 0}%` }} /></div>
                   </li>
                 );
               })}
             </ul>
-          ) : <p className="admin-muted">Complaint status is unavailable.</p>}
+          ) : <p className="admin-muted">{t('Complaint status is unavailable.')}</p>}
         </section>
       </div>
 
       <div className="admin-workspace-grid">
         <section className="card admin-snapshot" aria-labelledby="admin-snapshot-title">
           <div className="admin-section-heading">
-            <h2 className="section-title" id="admin-snapshot-title">Complaint snapshot</h2>
-            <Link className="admin-text-link" to="/admin/complaints">View all <ArrowRight size={16} aria-hidden="true" /></Link>
+            <h2 className="section-title" id="admin-snapshot-title">{t('Complaint snapshot')}</h2>
+            <Link className="admin-text-link" to="/admin/complaints">{t('View all')} <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
           {loading ? <LoadingSpinner /> : complaints.length ? (
             <ul className="admin-activity-list">
@@ -95,7 +97,7 @@ const AdminDashboard = () => {
                   <Link to={`/admin/complaints/${complaint.id}`}>
                     <span className="admin-activity-copy">
                       <strong>{complaint.title}</strong>
-                      <span>{complaint.complaintNumber}{complaint.departmentName && ` · ${complaint.departmentName}`}</span>
+                      <span>{complaint.complaintNumber}{complaint.departmentName && ` · ${t(complaint.departmentName)}`}</span>
                     </span>
                     <StatusBadge status={complaint.status} />
                     <ArrowUpRight className="admin-row-arrow" size={16} aria-hidden="true" />
@@ -103,17 +105,17 @@ const AdminDashboard = () => {
                 </li>
               ))}
             </ul>
-          ) : <div className="empty-state">{error ? 'Complaint data is unavailable.' : 'No complaints have been submitted yet.'}</div>}
+          ) : <div className="empty-state">{error ? t('Complaint data is unavailable.') : t('No complaints have been submitted yet.')}</div>}
         </section>
 
         <section className="card admin-tools" aria-labelledby="admin-tools-title">
-          <h2 className="section-title" id="admin-tools-title">Management tools</h2>
+          <h2 className="section-title" id="admin-tools-title">{t('Management tools')}</h2>
           <ul>
             {management.map(({ label, description, target, icon: Icon }) => (
               <li key={target}>
                 <Link to={target}>
                   <span className="admin-icon-tile"><Icon size={19} aria-hidden="true" /></span>
-                  <span><strong>{label}</strong><small>{description}</small></span>
+                  <span><strong>{t(label)}</strong><small>{t(description)}</small></span>
                   <ArrowUpRight size={16} className="admin-row-arrow" aria-hidden="true" />
                 </Link>
               </li>

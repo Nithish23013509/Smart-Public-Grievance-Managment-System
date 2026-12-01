@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageContext';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Bell, Check, ChevronLeft, ChevronRight, Inbox, RefreshCw } from 'lucide-react';
@@ -5,9 +6,8 @@ import notificationService from '../services/notificationService';
 import ErrorMessage from '../components/common/ErrorMessage';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
-const notificationDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-
 const Notifications = () => {
+  const { t, formatDate, notificationText } = useLanguage();
   const { markNotificationRead, refreshUnreadCount } = useOutletContext();
   const [snapshot, setSnapshot] = useState(null);
   const [page, setPage] = useState(0);
@@ -75,18 +75,18 @@ const Notifications = () => {
     <div className="account-page notification-page">
       <header className="page-heading">
         <div className="page-heading-copy">
-          <h1>Notifications</h1>
-          <p>System alerts and account updates.</p>
+          <h1>{t('Notifications')}</h1>
+          <p>{t('System alerts and account updates.')}</p>
         </div>
         <button className="btn btn-outline" type="button" onClick={() => loadPage(page)} aria-disabled={busy}>
-          <RefreshCw size={17} aria-hidden="true" /> Refresh
+          <RefreshCw size={17} aria-hidden="true" /> {t('Refresh')}
         </button>
       </header>
       <ErrorMessage message={error} />
       <ErrorMessage message={readError} />
       {loading && <LoadingSpinner label="Loading notifications…" />}
       {snapshot && (
-        <section className="card account-card" aria-label="Notification inbox" aria-busy={loading}>
+        <section className="card account-card" aria-label={t('Notification inbox')} aria-busy={loading}>
           {notifications.length ? (
             <ul className="notification-list">
               {notifications.map(notification => {
@@ -97,20 +97,20 @@ const Notifications = () => {
                     <span className="surface-icon" aria-hidden="true"><Bell size={18} /></span>
                     <div className="notification-copy">
                       <div className="notification-heading">
-                        <h2 id={titleId} tabIndex={-1}>{notification.title}</h2>
+                        <h2 id={titleId} tabIndex={-1}>{t(notification.title)}</h2>
                         {date && !Number.isNaN(date.getTime()) && (
-                          <time dateTime={notification.createdAt}>{notificationDate.format(date)}</time>
+                          <time dateTime={notification.createdAt}>{formatDate(date, true)}</time>
                         )}
                       </div>
-                      <p>{notification.message}</p>
+                      <p>{notificationText(notification)}</p>
                     </div>
                     {!notification.isRead && (
                       <div className="notification-actions">
-                        <span className="badge notification-unread-label">Unread</span>
+                        <span className="badge notification-unread-label">{t('Unread')}</span>
                         <button type="button" className="btn btn-outline notification-mark-read" aria-disabled={busy}
                           aria-describedby={titleId} onClick={(event) => markAsRead(event, notification)}>
                           <Check size={15} aria-hidden="true" />
-                          {pendingReadId === notification.id ? 'Marking as read…' : 'Mark as read'}
+                          {pendingReadId === notification.id ? t('Marking as read…') : t('Mark as read')}
                         </button>
                       </div>
                     )}
@@ -121,20 +121,20 @@ const Notifications = () => {
           ) : (
             <div className="empty-state">
               <Inbox size={28} aria-hidden="true" />
-              <h2 className="section-title">No notifications yet</h2>
-              <p>New notifications will appear here.</p>
+              <h2 className="section-title">{t('No notifications yet')}</h2>
+              <p>{t('New notifications will appear here.')}</p>
             </div>
           )}
           {totalPages > 1 && (
-            <nav className="notification-pagination" aria-label="Notification pages">
+            <nav className="notification-pagination" aria-label={t('Notification pages')}>
               <button type="button" className="btn btn-outline" aria-disabled={busy || currentPage === 0}
                 onClick={() => loadPage(currentPage - 1)}>
-                <ChevronLeft size={16} aria-hidden="true" /> Previous
+                <ChevronLeft size={16} aria-hidden="true" /> {t('Previous')}
               </button>
-              <span aria-live="polite">Page {currentPage + 1} of {totalPages}</span>
+              <span aria-live="polite">{t('Page {page} of {total}', { page: currentPage + 1, total: totalPages })}</span>
               <button type="button" className="btn btn-outline" aria-disabled={busy || currentPage + 1 >= totalPages}
                 onClick={() => loadPage(currentPage + 1)}>
-                Next <ChevronRight size={16} aria-hidden="true" />
+                {t('Next')} <ChevronRight size={16} aria-hidden="true" />
               </button>
             </nav>
           )}

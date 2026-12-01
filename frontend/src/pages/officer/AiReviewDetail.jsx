@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, FileText, Sparkles } from 'lucide-react';
@@ -8,7 +9,7 @@ import ConfidenceMeter from '../../components/common/ConfidenceMeter';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import { AuthContext } from '../../context/AuthContext';
-import { ComplaintFields, ComplaintHeading, formatComplaintDate } from '../citizen/ComplaintWorkspace';
+import { ComplaintFields, ComplaintHeading } from '../citizen/ComplaintWorkspace';
 
 const parseAlternatives = value => {
   if (!value) return [];
@@ -21,6 +22,7 @@ const parseAlternatives = value => {
 };
 
 const AiReviewDetail = () => {
+  const { t, formatDate } = useLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
@@ -102,12 +104,12 @@ const AiReviewDetail = () => {
     <div className="case-workspace">
       <ComplaintHeading
         back={queuePath}
-        backLabel="AI review queue"
-        title="Review AI recommendation"
+        backLabel={t('AI review queue')}
+        title={t('Review AI recommendation')}
         status={complaint?.status}
         subtitle={complaint?.complaintNumber}
       />
-      {success && <p role="status" className="case-review-success"><CheckCircle2 size={18} aria-hidden="true" /> {success}</p>}
+      {success && <p role="status" className="case-review-success"><CheckCircle2 size={18} aria-hidden="true" /> {t(success)}</p>}
       <ErrorMessage message={error || (!complaint ? 'Complaint not found.' : '')} />
       {complaint && (
         <div className="case-detail-grid">
@@ -115,84 +117,84 @@ const AiReviewDetail = () => {
             <section className="card case-detail-card">
               <h2><FileText size={19} aria-hidden="true" /> {complaint.title}</h2>
               <p className="case-description">{complaint.description}</p>
-              <p className="case-muted review-case-meta">{complaint.districtName}{complaint.districtName && ' · '}{formatComplaintDate(complaint.createdAt)}</p>
+              <p className="case-muted review-case-meta">{t(complaint.districtName)}{complaint.districtName && ' · '}{formatDate(complaint.createdAt)}</p>
             </section>
             <section className="card case-detail-card case-action-panel">
-              <h2><CheckCircle2 size={19} aria-hidden="true" /> Review decision</h2>
+              <h2><CheckCircle2 size={19} aria-hidden="true" /> {t('Review decision')}</h2>
               {alreadyReviewed ? (
                 <div className="case-review-summary">
-                  <strong>{complaint.aiReviewAccepted ? 'Recommendation accepted' : 'Recommendation overridden'}</strong>
+                  <strong>{complaint.aiReviewAccepted ? t('Recommendation accepted') : t('Recommendation overridden')}</strong>
                   {complaint.aiOverrideReason && <p>{complaint.aiOverrideReason}</p>}
                 </div>
               ) : (
                 <form onSubmit={handleSubmitReview}>
                   <fieldset className="review-choice-group">
-                    <legend>How should this complaint be routed?</legend>
+                    <legend>{t('How should this complaint be routed?')}</legend>
                     <label className="review-choice">
                       <input type="radio" name="decision" checked={acceptAi} onChange={() => setAcceptAi(true)} />
-                      <span><strong>Accept recommendation</strong><small>{complaint.categoryName} · {complaint.departmentName}</small></span>
+                      <span><strong>{t('Accept recommendation')}</strong><small>{t(complaint.categoryName)} · {t(complaint.departmentName)}</small></span>
                     </label>
                     <label className="review-choice">
                       <input type="radio" name="decision" checked={!acceptAi} onChange={() => setAcceptAi(false)} />
-                      <span><strong>Change the routing</strong><small>Select a different category and department.</small></span>
+                      <span><strong>{t('Change the routing')}</strong><small>{t('Select a different category and department.')}</small></span>
                     </label>
                   </fieldset>
                   {!acceptAi && (
                     <>
                       <div className="complaint-field-grid">
                         <div className="form-group">
-                          <label className="form-label" htmlFor="review-category">Category</label>
+                          <label className="form-label" htmlFor="review-category">{t('Category')}</label>
                           <select id="review-category" className="form-control" value={categoryId} onChange={event => setCategoryId(event.target.value)} required>
-                            <option value="">Select a category</option>
-                            {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+                            <option value="">{t('Select a category')}</option>
+                            {categories.map(category => <option key={category.id} value={category.id}>{t(category.name)}</option>)}
                           </select>
                         </div>
                         <div className="form-group">
-                          <label className="form-label" htmlFor="review-department">Department</label>
+                          <label className="form-label" htmlFor="review-department">{t('Department')}</label>
                           <select id="review-department" className="form-control" value={departmentId} onChange={event => setDepartmentId(event.target.value)} required>
-                            <option value="">Select a department</option>
-                            {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
+                            <option value="">{t('Select a department')}</option>
+                            {departments.map(department => <option key={department.id} value={department.id}>{t(department.name)}</option>)}
                           </select>
                         </div>
                       </div>
                       <div className="form-group">
-                        <label className="form-label" htmlFor="review-reason">Reason for changing the routing</label>
+                        <label className="form-label" htmlFor="review-reason">{t('Reason for changing the routing')}</label>
                         <textarea id="review-reason" className="form-control" rows={4} value={overrideReason}
                           onChange={event => setOverrideReason(event.target.value)} required />
                       </div>
                     </>
                   )}
                   <div className="page-actions">
-                    <Link to={queuePath} className="btn btn-outline">Cancel</Link>
+                    <Link to={queuePath} className="btn btn-outline">{t('Cancel')}</Link>
                     <button type="submit" className="btn btn-primary" disabled={submitting}>
-                      {submitting ? 'Saving…' : acceptAi ? 'Accept and route' : 'Update and route'}
+                      {submitting ? t('Saving…') : acceptAi ? t('Accept and route') : t('Update and route')}
                     </button>
                   </div>
                 </form>
               )}
             </section>
           </div>
-          <aside className="case-detail-stack" aria-label="Routing information">
+          <aside className="case-detail-stack" aria-label={t('Routing information')}>
             <section className="card case-detail-card">
-              <h2><Sparkles size={19} aria-hidden="true" /> Suggested routing</h2>
+              <h2><Sparkles size={19} aria-hidden="true" /> {t('Suggested routing')}</h2>
               <div className="case-recommendation-badge"><AiDecisionBadge decision={complaint.aiDecision} /></div>
               <ConfidenceMeter confidence={complaint.aiConfidence} />
               <div className="review-case-meta">
                 <ComplaintFields fields={[
-                  ['Category', complaint.categoryName],
-                  ['Department', complaint.departmentName],
+                  ['Category', t(complaint.categoryName)],
+                  ['Department', t(complaint.departmentName)],
                 ]} />
               </div>
             </section>
             {alternatives.length > 0 && (
               <section className="card case-detail-card">
-                <h2>Other suggestions</h2>
+                <h2>{t('Other suggestions')}</h2>
                 <ul className="review-alternatives">
                   {alternatives.map((alternative, index) => (
                     <li key={index}>
                       <div>
-                        <strong>{alternative.category || alternative.department || '—'}</strong>
-                        {alternative.category && alternative.department && <span>{alternative.department}</span>}
+                        <strong>{t(alternative.category || alternative.department || '—')}</strong>
+                        {alternative.category && alternative.department && <span>{t(alternative.department)}</span>}
                       </div>
                       {alternative.confidence != null && <b>{Math.round(alternative.confidence * 100)}%</b>}
                     </li>

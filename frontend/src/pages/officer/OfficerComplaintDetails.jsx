@@ -1,12 +1,14 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle2, FileText, MapPin, PlayCircle, User } from 'lucide-react';
 import complaintService from '../../services/complaintService';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
-import { ComplaintEvidence, ComplaintFields, ComplaintHeading, ComplaintTimeline, formatComplaintDate } from '../citizen/ComplaintWorkspace';
+import { ComplaintEvidence, ComplaintFields, ComplaintHeading, ComplaintTimeline } from '../citizen/ComplaintWorkspace';
 
 const OfficerComplaintDetails = () => {
+  const { t, formatDate } = useLanguage();
   const { id } = useParams();
   const [complaint, setComplaint] = useState(null);
   const [history, setHistory] = useState([]);
@@ -67,8 +69,8 @@ const OfficerComplaintDetails = () => {
     <div className="case-workspace">
       <ComplaintHeading
         back="/officer/dashboard"
-        backLabel="Assigned complaints"
-        title={complaint?.title || 'Complaint details'}
+        backLabel={t('Assigned complaints')}
+        title={complaint?.title || t('Complaint details')}
         status={complaint?.status}
         subtitle={complaint?.complaintNumber}
       />
@@ -77,7 +79,7 @@ const OfficerComplaintDetails = () => {
         <div className="case-detail-grid">
           <div className="case-detail-stack">
             <section className="card case-detail-card">
-              <h2><FileText size={19} aria-hidden="true" /> Complaint description</h2>
+              <h2><FileText size={19} aria-hidden="true" /> {t('Complaint description')}</h2>
               <p className="case-description">{complaint.description}</p>
               <ComplaintEvidence pictures={[
                 ['Citizen attachment', complaint.imageUrl],
@@ -86,46 +88,46 @@ const OfficerComplaintDetails = () => {
             </section>
             {canUpdate && (
               <section className="card case-detail-card case-action-panel">
-                <h2><PlayCircle size={19} aria-hidden="true" /> Update status</h2>
+                <h2><PlayCircle size={19} aria-hidden="true" /> {t('Update status')}</h2>
                 <form onSubmit={handleStatusUpdate}>
                   <div className="form-group">
-                    <label className="form-label" htmlFor="officer-remarks">Remarks or action taken</label>
+                    <label className="form-label" htmlFor="officer-remarks">{t('Remarks or action taken')}</label>
                     <textarea id="officer-remarks" className="form-control" rows={4} value={remarks}
                       onChange={event => setRemarks(event.target.value)} required />
                   </div>
                   {!readyToStart && (
                     <div className="form-group">
-                      <label className="form-label" htmlFor="officer-resolution-proof">Resolution photo <span className="case-muted">(optional)</span></label>
+                      <label className="form-label" htmlFor="officer-resolution-proof">{t('Resolution photo')} <span className="case-muted">{t('(optional)')}</span></label>
                       <input id="officer-resolution-proof" type="file" className="form-control" accept="image/*"
                         onChange={event => setResolutionProof(event.target.files[0] || null)} />
                     </div>
                   )}
                   <button className="btn btn-primary" type="submit" disabled={updating}>
                     {readyToStart ? <PlayCircle size={17} aria-hidden="true" /> : <CheckCircle2 size={17} aria-hidden="true" />}
-                    {updating ? 'Updating…' : readyToStart ? 'Start work' : 'Mark resolved'}
+                    {updating ? t('Updating…') : readyToStart ? t('Start work') : t('Mark resolved')}
                   </button>
                 </form>
               </section>
             )}
             <section className="card case-detail-card">
-              <h2><CheckCircle2 size={19} aria-hidden="true" /> Status timeline</h2>
+              <h2><CheckCircle2 size={19} aria-hidden="true" /> {t('Status timeline')}</h2>
               <ComplaintTimeline history={history} />
             </section>
           </div>
-          <aside className="case-detail-stack" aria-label="Case details">
+          <aside className="case-detail-stack" aria-label={t('Case details')}>
             <section className="card case-detail-card">
-              <h2><User size={18} aria-hidden="true" /> Report information</h2>
+              <h2><User size={18} aria-hidden="true" /> {t('Report information')}</h2>
               <ComplaintFields fields={[
                 ['Citizen', complaint.citizenName],
-                ['Submitted', formatComplaintDate(complaint.createdAt)],
-                ['Category', complaint.categoryName],
+                ['Submitted', formatDate(complaint.createdAt)],
+                ['Category', t(complaint.categoryName)],
               ]} />
             </section>
             <section className="card case-detail-card">
-              <h2><MapPin size={18} aria-hidden="true" /> Location</h2>
+              <h2><MapPin size={18} aria-hidden="true" /> {t('Location')}</h2>
               <ComplaintFields fields={[
                 ['Address', complaint.locationAddress],
-                ['District', complaint.districtName],
+                ['District', t(complaint.districtName)],
               ]} />
             </section>
           </aside>

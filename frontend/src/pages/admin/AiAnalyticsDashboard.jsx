@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChartNoAxesColumn, RefreshCw } from 'lucide-react';
@@ -6,9 +7,8 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import './admin.css';
 
-const formatCount = value => value.toLocaleString('en-IN');
-
 const Distribution = ({ title, entries }) => {
+  const { t, formatCount } = useLanguage();
   const ordered = Object.entries(entries ?? {}).sort(([, a], [, b]) => b - a);
   const largest = ordered[0]?.[1] || 1;
   return (
@@ -18,17 +18,18 @@ const Distribution = ({ title, entries }) => {
         <ol className="admin-status-list">
           {ordered.map(([name, value]) => (
             <li className="admin-status-row" key={name}>
-              <div><span>{name}</span><strong>{formatCount(value)}</strong></div>
+              <div><span>{t(name)}</span><strong>{formatCount(value)}</strong></div>
               <div className="admin-bar-track" aria-hidden="true"><span style={{ width: `${value / largest * 100}%` }} /></div>
             </li>
           ))}
         </ol>
-      ) : <p className="admin-muted">No reports to show.</p>}
+      ) : <p className="admin-muted">{t('No reports to show.')}</p>}
     </section>
   );
 };
 
 const AiAnalyticsDashboard = () => {
+  const { t, formatCount } = useLanguage();
   const [data, setData] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -74,30 +75,30 @@ const AiAnalyticsDashboard = () => {
     <div className="admin-view">
       <header className="page-heading">
         <div className="page-heading-copy">
-          <h1>AI analytics</h1>
-          <p>Monitor routing decisions and the results of human review.</p>
+          <h1>{t('AI analytics')}</h1>
+          <p>{t('Monitor routing decisions and the results of human review.')}</p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-outline" onClick={refreshAnalytics} disabled={loading}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
-          <Link className="btn btn-primary" to="/admin/ai-review">AI review queue <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <button className="btn btn-outline" onClick={refreshAnalytics} disabled={loading}><RefreshCw size={16} aria-hidden="true" /> {t('Refresh')}</button>
+          <Link className="btn btn-primary" to="/admin/ai-review">{t('AI review queue')} <ArrowUpRight size={16} aria-hidden="true" /></Link>
         </div>
       </header>
       <ErrorMessage message={error} />
       {loading && <LoadingSpinner />}
-      {!loading && !error && !data && <div className="card empty-state"><ChartNoAxesColumn size={25} aria-hidden="true" /><p>No analytics data available.</p></div>}
+      {!loading && !error && !data && <div className="card empty-state"><ChartNoAxesColumn size={25} aria-hidden="true" /><p>{t('No analytics data available.')}</p></div>}
       {!loading && !error && data && (
         <>
           <dl className="admin-metrics">
             {metrics.map(metric => (
               <div className="card admin-metric" key={metric.label}>
-                <dt>{metric.label}</dt><dd>{metric.value}</dd>
+                <dt>{t(metric.label)}</dt><dd>{metric.value}</dd>
               </div>
             ))}
           </dl>
           <section className="card admin-decision-card" aria-labelledby="admin-decisions-title">
             <div className="admin-section-heading">
-              <h2 id="admin-decisions-title" className="section-title">Routing decisions</h2>
-              <span className="admin-count">{formatCount(decisionTotal)} decisions</span>
+              <h2 id="admin-decisions-title" className="section-title">{t('Routing decisions')}</h2>
+              <span className="admin-count">{formatCount(decisionTotal)} {t('decisions')}</span>
             </div>
             {decisionTotal > 0 && (
               <div className="admin-segmented-track" aria-hidden="true">
@@ -108,13 +109,13 @@ const AiAnalyticsDashboard = () => {
             )}
             <ul className="admin-decision-legend">
               {decisions.map(({ label, value, tone }) => (
-                <li key={label} className={`admin-tone--${tone}`}><span>{label}</span><strong>{formatCount(value)}</strong></li>
+                <li key={label} className={`admin-tone--${tone}`}><span>{t(label)}</span><strong>{formatCount(value)}</strong></li>
               ))}
             </ul>
           </section>
           <div className="admin-distribution-grid">
-            <Distribution title="Complaints by department" entries={data.departmentWiseDistribution} />
-            <Distribution title="Complaints by category" entries={data.categoryWiseDistribution} />
+            <Distribution title={t('Complaints by department')} entries={data.departmentWiseDistribution} />
+            <Distribution title={t('Complaints by category')} entries={data.categoryWiseDistribution} />
           </div>
         </>
       )}

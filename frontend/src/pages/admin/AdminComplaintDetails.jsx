@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, ClipboardList, FileText, History, MapPin } from 'lucide-react';
@@ -10,9 +11,8 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import './admin.css';
 
-const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-
 const AdminComplaintDetails = () => {
+  const { t, formatDate, historyRemark } = useLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const [complaint, setComplaint] = useState(null);
@@ -102,20 +102,20 @@ const AdminComplaintDetails = () => {
   const fields = complaint ? [
     ['Complaint ID', complaint.complaintNumber],
     ['Citizen', complaint.citizenName],
-    ['Category', complaint.categoryName],
-    ['Department', complaint.departmentName],
-    ['Assigned officer', complaint.assignedOfficerName || 'Unassigned'],
+    ['Category', t(complaint.categoryName)],
+    ['Department', t(complaint.departmentName)],
+    ['Assigned officer', complaint.assignedOfficerName || t('Unassigned')],
   ] : [];
 
   return (
     <div className="admin-view">
-      <button type="button" className="btn btn-ghost admin-back" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
+      <button type="button" className="btn btn-ghost admin-back" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> {t('Back')}</button>
       {loading ? <LoadingSpinner /> : !complaint ? <ErrorMessage message={error || 'Complaint not found.'} /> : (
         <>
           <header className="page-heading">
             <div className="page-heading-copy">
               <h1>{complaint.title}</h1>
-              <p>{complaint.complaintNumber}{complaint.createdAt && ` · Submitted ${dateTime.format(new Date(complaint.createdAt))}`}</p>
+              <p>{complaint.complaintNumber}{complaint.createdAt && ` · ${t('Submitted {date}', { date: formatDate(complaint.createdAt, true) })}`}</p>
             </div>
             <StatusBadge status={complaint.status} />
           </header>
@@ -123,79 +123,79 @@ const AdminComplaintDetails = () => {
           <div className="admin-detail-grid">
             <div className="admin-detail-column">
               <section className="card admin-detail-panel">
-                <h2 className="section-title"><FileText size={19} aria-hidden="true" /> Citizen report</h2>
+                <h2 className="section-title"><FileText size={19} aria-hidden="true" /> {t('Citizen report')}</h2>
                 <p className="admin-report-copy">{complaint.description}</p>
                 {complaint.imageUrl && (
                   <figure className="admin-report-photo">
-                    <img src={`${SERVER_BASE_URL}${complaint.imageUrl}`} alt="Photo attached to the complaint" />
-                    <figcaption>Citizen attachment</figcaption>
+                    <img src={`${SERVER_BASE_URL}${complaint.imageUrl}`} alt={t('Photo attached to the complaint')} />
+                    <figcaption>{t('Citizen attachment')}</figcaption>
                   </figure>
                 )}
               </section>
               <section className="card admin-detail-panel">
-                <h2 className="section-title"><History size={19} aria-hidden="true" /> Status timeline</h2>
+                <h2 className="section-title"><History size={19} aria-hidden="true" /> {t('Status timeline')}</h2>
                 {history.length ? (
                   <ol className="admin-timeline">
                     {history.map(change => (
                       <li key={change.id}>
                         <div className="admin-timeline-heading">
                           <StatusBadge status={change.newStatus} />
-                          <time dateTime={change.changedAt}>{dateTime.format(new Date(change.changedAt))}</time>
+                          <time dateTime={change.changedAt}>{formatDate(change.changedAt, true)}</time>
                         </div>
-                        {change.remarks && <p>{change.remarks}</p>}
-                        {change.changedByName && <small>Updated by {change.changedByName}</small>}
+                        {change.remarks && <p>{historyRemark(change)}</p>}
+                        {change.changedByName && <small>{t('Updated by {name}', { name: change.changedByName })}</small>}
                       </li>
                     ))}
                   </ol>
-                ) : <p className="admin-muted">No status changes have been recorded.</p>}
+                ) : <p className="admin-muted">{t('No status changes have been recorded.')}</p>}
               </section>
             </div>
 
             <div className="admin-detail-column">
               <section className="card admin-detail-panel admin-assignment">
-                <h2 className="section-title"><ClipboardList size={19} aria-hidden="true" /> Assignment</h2>
-                <p className="admin-muted">Choose the department and officer responsible for this report.</p>
+                <h2 className="section-title"><ClipboardList size={19} aria-hidden="true" /> {t('Assignment')}</h2>
+                <p className="admin-muted">{t('Choose the department and officer responsible for this report.')}</p>
                 <ErrorMessage message={assignmentError} />
-                {notice && <p className="admin-notice" role="status"><CheckCircle2 size={17} aria-hidden="true" /> {notice}</p>}
+                {notice && <p className="admin-notice" role="status"><CheckCircle2 size={17} aria-hidden="true" /> {t(notice)}</p>}
                 <form onSubmit={handleAssign}>
                   <div className="form-group">
-                    <label className="form-label" htmlFor="admin-assignment-department">Department</label>
+                    <label className="form-label" htmlFor="admin-assignment-department">{t('Department')}</label>
                     <select id="admin-assignment-department" className="form-control" value={selectedDepartment} onChange={event => {
                       setSelectedDepartment(event.target.value);
                       setSelectedOfficer('');
                       setOfficerDirectory(null);
                     }} disabled={assigning} required>
-                      <option value="">Select a department</option>
-                      {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
+                      <option value="">{t('Select a department')}</option>
+                      {departments.map(department => <option key={department.id} value={department.id}>{t(department.name)}</option>)}
                     </select>
                   </div>
                   <div className="form-group">
-                    <label className="form-label" htmlFor="admin-assignment-officer">Officer</label>
+                    <label className="form-label" htmlFor="admin-assignment-officer">{t('Officer')}</label>
                     <select id="admin-assignment-officer" className="form-control" value={selectedOfficer} onChange={event => setSelectedOfficer(event.target.value)} disabled={assigning || officersLoading || !officers.length} required>
-                      <option value="">{officerPlaceholder}</option>
+                      <option value="">{t(officerPlaceholder)}</option>
                       {officers.map(officer => <option key={officer.id} value={officer.id}>{officer.fullName}</option>)}
                     </select>
                     <ErrorMessage message={officerError} />
-                    {!officerError && selectedDepartment && !officersLoading && !officers.length && <p className="admin-muted admin-assignment-hint">Choose a department with an available officer.</p>}
+                    {!officerError && selectedDepartment && !officersLoading && !officers.length && <p className="admin-muted admin-assignment-hint">{t('Choose a department with an available officer.')}</p>}
                   </div>
                   <button type="submit" className="btn btn-primary" disabled={assigning || !selectedDepartment || !selectedOfficer}>
-                    {assigning ? 'Saving assignment…' : 'Save assignment'}
+                    {assigning ? t('Saving assignment…') : t('Save assignment')}
                   </button>
                 </form>
               </section>
 
               <section className="card admin-detail-panel">
-                <h2 className="section-title">Report details</h2>
+                <h2 className="section-title">{t('Report details')}</h2>
                 <dl className="admin-properties">
-                  {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}
+                  {fields.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value || '—'}</dd></div>)}
                 </dl>
               </section>
 
               <section className="card admin-detail-panel">
-                <h2 className="section-title"><MapPin size={19} aria-hidden="true" /> Location</h2>
+                <h2 className="section-title"><MapPin size={19} aria-hidden="true" /> {t('Location')}</h2>
                 <dl className="admin-properties">
-                  <div><dt>District</dt><dd>{complaint.districtName || '—'}</dd></div>
-                  <div><dt>Address</dt><dd>{complaint.locationAddress || '—'}</dd></div>
+                  <div><dt>{t('District')}</dt><dd>{t(complaint.districtName || '—')}</dd></div>
+                  <div><dt>{t('Address')}</dt><dd>{complaint.locationAddress || '—'}</dd></div>
                 </dl>
               </section>
             </div>

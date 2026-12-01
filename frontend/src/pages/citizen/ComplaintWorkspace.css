@@ -424,3 +424,12 @@
 @media (prefers-reduced-motion: reduce) {
   .case-spin { animation: none; }
 }
+
+@media (max-width: 400px) {
+  html[lang='ta'] .case-metric dt {
+    flex-direction: column;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+}

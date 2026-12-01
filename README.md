@@ -15,6 +15,7 @@ https://smart-public-grievance-managment.vercel.app
 
 Traditional grievance systems can make it difficult for citizens to submit complaints, track their status, and communicate issues effectively. This project provides a centralized digital platform where citizens can:
 
+* Switch between **English** and **தமிழ்** using the language menu in the header. The portal remembers your choice in this browser.
 * Submit public grievances online
 * Describe complaints using text or voice
 * Submit complaints in **Tamil-English (Tanglish)**

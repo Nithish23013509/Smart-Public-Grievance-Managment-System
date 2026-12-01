@@ -896,3 +896,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+.public-header-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
+html[lang='ta'] .civic-public { font-family: var(--font-family); --civic-heading: var(--font-family); }
+html[lang='ta'] .civic-landing .civic-hero-copy h1 {
+  font-family: var(--font-family);
+  font-size: clamp(1.8rem, 4vw, 3.8rem);
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+html[lang='ta'] .civic-access { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .civic-masthead-inner { flex-wrap: wrap; padding-block: .7rem; gap: .5rem; }
+}

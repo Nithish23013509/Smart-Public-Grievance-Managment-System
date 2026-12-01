@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, {
   useState,
   useEffect,
@@ -18,6 +19,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import { ComplaintFields, ComplaintHeading } from './ComplaintWorkspace';
 
 const CreateComplaint = () => {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
@@ -216,8 +218,7 @@ const CreateComplaint = () => {
       }
     } catch (err) {
       const message = err.response?.data?.message || err.response?.data?.fieldErrors || 'Failed to submit complaint';
-      let errStr = message; if (typeof errStr === 'object') errStr = Object.values(errStr).join(', ');
-      setError(errStr);
+      setError(typeof message === 'object' ? Object.values(message) : message);
     } finally { setLoading(false); }
   };
 
@@ -268,14 +269,14 @@ const CreateComplaint = () => {
       <div className="case-workspace complaint-confirmation">
         <section className="card case-detail-card" aria-labelledby="complaint-confirmation-title">
           <span className="case-icon"><CheckCircle2 size={24} aria-hidden="true" /></span>
-          <h1 id="complaint-confirmation-title" ref={receiptHeadingRef} tabIndex={-1}>Complaint submitted</h1>
-          <p className="case-muted">Save your complaint number to find the report and follow its progress.</p>
+          <h1 id="complaint-confirmation-title" ref={receiptHeadingRef} tabIndex={-1}>{t('Complaint submitted')}</h1>
+          <p className="case-muted">{t('Save your complaint number to find the report and follow its progress.')}</p>
           <div className="complaint-receipt">
             <ComplaintFields fields={[
               ['Complaint number', successData.complaintNumber],
               ['Status', <StatusBadge status={successData.status} />],
-              ['Category', successData.categoryName],
-              ['Department', successData.departmentName],
+              ['Category', t(successData.categoryName)],
+              ['Department', t(successData.departmentName)],
             ]} />
             {successData.aiDecision && (
               <div className="complaint-receipt-ai">
@@ -285,9 +286,9 @@ const CreateComplaint = () => {
             )}
           </div>
           <div className="page-actions">
-            <Link to="/citizen/complaints" className="btn btn-outline">My complaints</Link>
+            <Link to="/citizen/complaints" className="btn btn-outline">{t('My complaints')}</Link>
             <Link to={`/citizen/complaints/${successData.id}`} className="btn btn-primary">
-              View complaint <ArrowRight size={16} aria-hidden="true" />
+              {t('View complaint')} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -308,58 +309,58 @@ const CreateComplaint = () => {
     <div className="case-workspace">
       <ComplaintHeading
         back="/citizen/dashboard"
-        backLabel="Citizen dashboard"
-        title="Submit a complaint"
-        subtitle="Describe the issue and identify where it happened so it can be routed for review."
+        backLabel={t('Citizen dashboard')}
+        title={t('Submit a complaint')}
+        subtitle={t('Describe the issue and identify where it happened so it can be routed for review.')}
       />
 
       <ErrorMessage message={error} />
       <div className="complaint-create-grid">
         <form ref={formRef} onSubmit={handleSubmit} className="case-detail-stack">
           <section className="card case-detail-card" aria-labelledby="complaint-issue-heading">
-            <h2 id="complaint-issue-heading"><ClipboardList size={19} aria-hidden="true" /> Issue details</h2>
+            <h2 id="complaint-issue-heading"><ClipboardList size={19} aria-hidden="true" /> {t('Issue details')}</h2>
             <div className="form-group">
-              <label className="form-label" htmlFor="complaint-title">Complaint title</label>
-              <input id="complaint-title" type="text" name="title" className="form-control" placeholder="For example, a streetlight is out on Lake Road"
+              <label className="form-label" htmlFor="complaint-title">{t('Complaint title')}</label>
+              <input id="complaint-title" type="text" name="title" className="form-control" placeholder={t('For example, a streetlight is out on Lake Road')}
                 value={formData.title} onChange={handleChange} required minLength={5} maxLength={150} />
             </div>
             <div className="form-group complaint-description-field">
-              <label className="form-label" htmlFor="complaint-description">Description</label>
+              <label className="form-label" htmlFor="complaint-description">{t('Description')}</label>
               <textarea id="complaint-description" name="description" className="form-control" rows={5}
-                placeholder="What happened, when did it start, and who is affected?"
+                placeholder={t('What happened, when did it start, and who is affected?')}
                 value={formData.description} onChange={handleChange} required minLength={10} />
               <div className="complaint-compose-tools">
                 <div className="complaint-voice-tools">
-                  <select className="form-control" aria-label="Voice input language" value={speechLang}
+                  <select className="form-control" aria-label={t('Voice input language')} value={speechLang}
                     onChange={event => setSpeechLang(event.target.value)} disabled={isRecording || isTranscribing}>
                     <option value="ta">தமிழ் (Tamil)</option>
                     <option value="en">English</option>
                   </select>
                   <button type="button" className={`btn ${isRecording ? 'btn-primary' : 'btn-outline'}`} onClick={handleMicClick} disabled={isTranscribing}>
                     {isTranscribing ? <Loader2 className="case-spin" size={16} aria-hidden="true" /> : isRecording ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
-                    {isTranscribing ? 'Transcribing…' : isRecording ? 'Stop recording' : 'Record voice'}
+                    {isTranscribing ? t('Transcribing…') : isRecording ? t('Stop recording') : t('Record voice')}
                   </button>
                 </div>
                 <button type="button" className="btn btn-ghost" onClick={checkSimilar} disabled={loading || isCheckingDuplicates || !formData.description}>
                   {isCheckingDuplicates ? <Loader2 className="case-spin" size={16} aria-hidden="true" /> : <Layers size={16} aria-hidden="true" />}
-                  Check similar complaints
+                  {t('Check similar complaints')}
                 </button>
               </div>
-              {isRecording && <p className="complaint-field-message" role="status">Recording. Select Stop recording when you finish.</p>}
+              {isRecording && <p className="complaint-field-message" role="status">{t('Recording. Select Stop recording when you finish.')}</p>}
               {duplicateCheckResult?.hasDuplicates && (
                 <p className="complaint-field-message" role="status">
-                  {duplicateCheckResult.candidates.length} similar {duplicateCheckResult.candidates.length === 1 ? 'report' : 'reports'} found.
+                  {t(duplicateCheckResult.candidates.length === 1 ? '{count} similar report found.' : '{count} similar reports found.', { count: duplicateCheckResult.candidates.length })}
                 </p>
               )}
-              {duplicateCheckResult && !duplicateCheckResult.hasDuplicates && <p className="complaint-field-message" role="status">No similar reports found.</p>}
-              {duplicateCheckError && <p className="complaint-field-message" role="status">{duplicateCheckError}</p>}
+              {duplicateCheckResult && !duplicateCheckResult.hasDuplicates && <p className="complaint-field-message" role="status">{t('No similar reports found.')}</p>}
+              {duplicateCheckError && <p className="complaint-field-message" role="status">{t(duplicateCheckError)}</p>}
             </div>
           </section>
 
           <section className="card case-detail-card" aria-labelledby="complaint-location-heading">
-            <h2 id="complaint-location-heading"><MapPin size={19} aria-hidden="true" /> Location</h2>
+            <h2 id="complaint-location-heading"><MapPin size={19} aria-hidden="true" /> {t('Location')}</h2>
             <div className="form-group">
-              <p className="case-muted complaint-map-note">Choose the location on the map, then confirm the district and address below.</p>
+              <p className="case-muted complaint-map-note">{t('Choose the location on the map, then confirm the district and address below.')}</p>
               <ComplaintLocationMap
                 latitude={formData.latitude}
                 longitude={formData.longitude}
@@ -370,16 +371,16 @@ const CreateComplaint = () => {
             </div>
             <div className="complaint-field-grid">
               <div className="form-group">
-                <label className="form-label" htmlFor="complaint-district">District</label>
+                <label className="form-label" htmlFor="complaint-district">{t('District')}</label>
                 <select id="complaint-district" name="districtId" className="form-control" value={formData.districtId} onChange={handleChange} required>
-                  <option value="">Select district</option>
-                  {districts.map(district => <option key={district.id} value={district.id}>{district.name}</option>)}
+                  <option value="">{t('Select district')}</option>
+                  {districts.map(district => <option key={district.id} value={district.id}>{t(district.name)}</option>)}
                 </select>
               </div>
               <div className="form-group">
-                <label className="form-label" htmlFor="complaint-address">Exact address</label>
+                <label className="form-label" htmlFor="complaint-address">{t('Exact address')}</label>
                 <input id="complaint-address" type="text" name="locationAddress" className="form-control"
-                  placeholder="Street, landmark, or neighbourhood"
+                  placeholder={t('Street, landmark, or neighbourhood')}
                   value={formData.locationAddress} onChange={handleChange} required />
               </div>
             </div>
@@ -390,26 +391,26 @@ const CreateComplaint = () => {
                 ['localBodyName', 'Local body'],
               ].map(([name, label]) => (
                 <div className="form-group" key={name}>
-                  <label className="form-label" htmlFor={name}>{label}</label>
+                  <label className="form-label" htmlFor={name}>{t(label)}</label>
                   <input id={name} type="text" name={name} className="form-control"
-                    placeholder="Optional" value={formData[name]} onChange={handleChange} />
+                    placeholder={t('Optional')} value={formData[name]} onChange={handleChange} />
                 </div>
               ))}
             </div>
           </section>
 
           <section className="card case-detail-card" aria-labelledby="complaint-image-heading">
-            <h2 id="complaint-image-heading"><Upload size={19} aria-hidden="true" /> Supporting photo</h2>
+            <h2 id="complaint-image-heading"><Upload size={19} aria-hidden="true" /> {t('Supporting photo')}</h2>
             <div className="complaint-file-field">
-              <label className="form-label" htmlFor="complaint-photo">Upload an image <span className="case-muted">(optional)</span></label>
+              <label className="form-label" htmlFor="complaint-photo">{t('Upload an image')} <span className="case-muted">{t('(optional)')}</span></label>
               <input id="complaint-photo" className="form-control" type="file" accept="image/jpeg,image/png,image/webp"
                 onChange={handleImageChange} aria-describedby="complaint-photo-help" />
-              <p id="complaint-photo-help" className="case-muted">JPG, PNG, or WebP, up to 5 MB.</p>
+              <p id="complaint-photo-help" className="case-muted">{t('JPG, PNG, or WebP, up to 5 MB.')}</p>
             </div>
             <div className="page-actions complaint-submit-actions">
-              <Link to="/citizen/dashboard" className="btn btn-outline">Cancel</Link>
+              <Link to="/citizen/dashboard" className="btn btn-outline">{t('Cancel')}</Link>
               <button type="submit" className="btn btn-primary" disabled={loading || isCheckingDuplicates || isRecording || isTranscribing}>
-                {loading ? 'Submitting…' : 'Submit complaint'} <ArrowRight size={17} aria-hidden="true" />
+                {loading ? t('Submitting…') : t('Submit complaint')} <ArrowRight size={17} aria-hidden="true" />
               </button>
             </div>
           </section>
@@ -417,9 +418,9 @@ const CreateComplaint = () => {
 
         <aside className="card case-side-panel complaint-form-guide">
           <span className="case-icon"><Sparkles size={19} aria-hidden="true" /></span>
-          <h2>How your report is routed</h2>
-          <p>Your description helps suggest a category and department. When the suggested route needs review, a reviewer can confirm or correct it.</p>
-          <p>You can check the status under <Link to="/citizen/complaints">My complaints</Link> after submitting.</p>
+          <h2>{t('How your report is routed')}</h2>
+          <p>{t('Your description helps suggest a category and department. When the suggested route needs review, a reviewer can confirm or correct it.')}</p>
+          <p><Link to="/citizen/complaints">{t('Check the status of your submitted complaints.')}</Link></p>
         </aside>
       </div>
 
@@ -437,6 +438,7 @@ const CreateComplaint = () => {
 };
 
 const DuplicateReview = ({ candidates, error, loading, onClose, onContinue }) => {
+  const { t } = useLanguage();
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -451,9 +453,8 @@ const DuplicateReview = ({ candidates, error, loading, onClose, onContinue }) =>
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="case-duplicate-body">
         <span className="case-icon"><AlertTriangle size={20} aria-hidden="true" /></span>
-        <h2 id="similar-complaints-title">Similar complaints found</h2>
-        <p className="case-muted" lang="ta">அருகில் உள்ள ஒத்த புகார்கள்</p>
-        <p className="case-muted">Review the nearby reports before deciding whether to submit a new one.</p>
+        <h2 id="similar-complaints-title">{t('Similar complaints found')}</h2>
+        <p className="case-muted">{t('Review the nearby reports before deciding whether to submit a new one.')}</p>
         <ErrorMessage message={error} />
         <ul className="case-match-list">
           {candidates.map(candidate => (
@@ -461,24 +462,24 @@ const DuplicateReview = ({ candidates, error, loading, onClose, onContinue }) =>
               <div className="case-match-heading">
                 <strong>{candidate.complaintNumber}</strong>
                 <StatusBadge status={candidate.status} />
-                <span className="case-match-score">{candidate.similarityPercentage}% match</span>
+                <span className="case-match-score">{t('{percent}% match', { percent: candidate.similarityPercentage })}</span>
               </div>
               <p className="case-match-description">
                 {candidate.description?.length > 180 ? `${candidate.description.slice(0, 180)}…` : candidate.description}
               </p>
               <div className="case-match-footer">
-                <span>{candidate.categoryName}{candidate.categoryName && ' · '}{candidate.distanceKm != null ? `Approx. ${candidate.distanceKm} km away` : candidate.locationAddress || 'Same district'}</span>
+                <span>{t(candidate.categoryName)}{candidate.categoryName && ' · '}{candidate.distanceKm != null ? t('Approx. {distance} km away', { distance: candidate.distanceKm }) : candidate.locationAddress || t('Same district')}</span>
                 <Link to={`/citizen/complaints/${candidate.complaintId}`} target="_blank" rel="noopener noreferrer">
-                  View complaint <ExternalLink size={13} aria-hidden="true" />
+                  {t('View complaint')} <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               </div>
             </li>
           ))}
         </ul>
         <div className="page-actions">
-          <button type="button" className="btn btn-outline" onClick={onClose}>Return to form</button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>{t('Return to form')}</button>
           <button type="button" className="btn btn-primary" onClick={onContinue} disabled={loading}>
-            {loading ? 'Submitting…' : 'Submit as new'}
+            {loading ? t('Submitting…') : t('Submit as new')}
           </button>
         </div>
       </div>

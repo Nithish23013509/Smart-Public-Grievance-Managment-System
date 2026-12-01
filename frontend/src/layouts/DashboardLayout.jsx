@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/LanguageContext';
+import LanguageSelect from '../components/common/LanguageSelect';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import {
@@ -41,6 +43,7 @@ const portals = {
 };
 
 function PortalSidebar({ portal, account, activePath, user, onNavigate, onLogout, closeControl }) {
+  const { t } = useLanguage();
   const groups = [
     { name: 'Workspace', items: portal.workspace },
     { name: 'Account', items: account },
@@ -55,15 +58,15 @@ function PortalSidebar({ portal, account, activePath, user, onNavigate, onLogout
         </Link>
         {closeControl}
       </div>
-      <nav className="portal-nav" aria-label="Portal navigation">
+      <nav className="portal-nav" aria-label={t('Portal navigation')}>
         {groups.map(({ name, items }) => (
           <div className="portal-nav-group" key={name}>
-            <p className="portal-nav-heading">{name}</p>
+            <p className="portal-nav-heading">{t(name)}</p>
             {items.map(({ path, label, icon: Icon }) => (
               <Link key={path} to={path} onClick={onNavigate} className="portal-nav-link"
                 aria-current={path === activePath ? 'page' : undefined}>
                 <Icon size={18} aria-hidden="true" />
-                {label}
+                {t(label)}
               </Link>
             ))}
           </div>
@@ -74,11 +77,11 @@ function PortalSidebar({ portal, account, activePath, user, onNavigate, onLogout
           <span className="portal-avatar" aria-hidden="true">{user.fullName?.charAt(0) || 'U'}</span>
           <div>
             <strong>{user.fullName}</strong>
-            <span>{portal.label}</span>
+            <span>{t(portal.label)}</span>
           </div>
         </div>
         <button className="portal-nav-link portal-signout" type="button" onClick={onLogout}>
-          <LogOut size={18} aria-hidden="true" /> Sign out
+          <LogOut size={18} aria-hidden="true" /> {t('Sign out')}
         </button>
       </div>
     </>
@@ -86,6 +89,7 @@ function PortalSidebar({ portal, account, activePath, user, onNavigate, onLogout
 }
 
 const DashboardLayout = () => {
+  const { t } = useLanguage();
   const { user, logout } = useContext(AuthContext);
   const { pathname } = useLocation();
   const drawer = useRef(null);
@@ -172,15 +176,15 @@ const DashboardLayout = () => {
 
   return (
     <div className="portal-layout">
-      <a className="skip-link" href="#portal-main">Skip to content</a>
+      <a className="skip-link" href="#portal-main">{t('Skip to content')}</a>
       <aside className="portal-sidebar">
         <PortalSidebar {...sidebarProps} />
       </aside>
 
-      <dialog className="portal-drawer" ref={drawer} aria-label="Portal menu" id="portal-menu">
+      <dialog className="portal-drawer" ref={drawer} aria-label={t('Portal menu')} id="portal-menu">
         <PortalSidebar {...sidebarProps} onNavigate={closeDrawer}
           closeControl={
-            <button className="portal-icon-button portal-drawer-close" onClick={closeDrawer} type="button" aria-label="Close portal menu">
+            <button className="portal-icon-button portal-drawer-close" onClick={closeDrawer} type="button" aria-label={t('Close portal menu')}>
               <X size={20} aria-hidden="true" />
             </button>
           } />
@@ -189,19 +193,20 @@ const DashboardLayout = () => {
       <div className="portal-main">
         <header className="portal-topbar">
           <div className="portal-topbar-start">
-            <button className="portal-icon-button portal-menu-button" type="button" aria-label="Open portal menu"
+            <button className="portal-icon-button portal-menu-button" type="button" aria-label={t('Open portal menu')}
               aria-haspopup="dialog" aria-controls="portal-menu" onClick={() => drawer.current?.showModal()}>
               <Menu size={21} aria-hidden="true" />
             </button>
             <div className="portal-location">
-              <span>{portal.label}</span>
+              <span>{t(portal.label)}</span>
               <ChevronRight size={14} aria-hidden="true" />
-              <strong>{section}</strong>
+              <strong>{t(section)}</strong>
             </div>
           </div>
           <div className="portal-topbar-actions">
+            <LanguageSelect />
             <Link className="portal-icon-button portal-notification-link" to={account[0].path}
-              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+              aria-label={unreadCount > 0 ? t('Notifications, {count} unread', { count: unreadCount }) : t('Notifications')}
               aria-current={pathname === account[0].path ? 'page' : undefined}>
               <Bell size={19} aria-hidden="true" />
               {unreadCount > 0 && (
@@ -210,7 +215,7 @@ const DashboardLayout = () => {
                 </span>
               )}
             </Link>
-            <Link className="portal-profile-link" to={account[1].path} aria-label="My profile">
+            <Link className="portal-profile-link" to={account[1].path} aria-label={t('My profile')}>
               <span className="portal-avatar" aria-hidden="true">{user.fullName?.charAt(0) || 'U'}</span>
               <strong>{user.fullName}</strong>
             </Link>

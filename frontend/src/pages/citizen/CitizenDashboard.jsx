@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageContext';
 import React, { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCircle2, ChevronRight, ClipboardList, Clock, Files, Landmark, Plus } from 'lucide-react';
@@ -15,6 +16,7 @@ const getGreeting = () => {
 };
 
 const CitizenDashboard = () => {
+  const { t } = useLanguage();
   const { user } = useContext(AuthContext);
   const [snapshot, setSnapshot] = useState(null);
   const [error, setError] = useState('');
@@ -34,7 +36,7 @@ const CitizenDashboard = () => {
     return () => { active = false; };
   }, []);
 
-  const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'Citizen';
+  const firstName = user?.fullName?.trim().split(/\s+/)[0] || t('Citizen');
   const complaints = snapshot?.content || [];
   const count = status => complaints.filter(complaint => complaint.status === status).length;
   const metricNote = snapshot?.totalElements > complaints.length ? 'of latest 5' : undefined;
@@ -49,12 +51,12 @@ const CitizenDashboard = () => {
     <div className="case-workspace">
       <header className="case-hero">
         <div>
-          <span className="case-hero-label"><Landmark size={15} aria-hidden="true" /> Citizen dashboard</span>
-          <h1>{getGreeting()}, {firstName}.</h1>
-          <p>Report a local issue and follow the response in one place.</p>
+          <span className="case-hero-label"><Landmark size={15} aria-hidden="true" /> {t('Citizen dashboard')}</span>
+          <h1>{t(getGreeting())}, {firstName}.</h1>
+          <p>{t('Report a local issue and follow the response in one place.')}</p>
         </div>
         <Link to="/citizen/complaints/new" className="btn case-hero-link">
-          <Plus size={17} aria-hidden="true" /> New complaint
+          <Plus size={17} aria-hidden="true" /> {t('New complaint')}
         </Link>
       </header>
 
@@ -66,31 +68,31 @@ const CitizenDashboard = () => {
         <section className="card case-list-panel" aria-labelledby="citizen-recent-heading">
           <header className="case-panel-heading">
             <div>
-              <h2 id="citizen-recent-heading">Recent complaints</h2>
-              <p>Track the latest status of your submissions.</p>
+              <h2 id="citizen-recent-heading">{t('Recent complaints')}</h2>
+              <p>{t('Track the latest status of your submissions.')}</p>
             </div>
             <Link to="/citizen/complaints" className="btn btn-outline">
-              View all <ChevronRight size={16} aria-hidden="true" />
+              {t('View all')} <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </header>
           {complaints.length > 0 && <ComplaintList complaints={complaints} basePath="/citizen" />}
           {snapshot && complaints.length === 0 && (
-            <ComplaintEmptyState title="No complaints yet">
-              Your submissions will appear here once you file a complaint.
+            <ComplaintEmptyState title={t('No complaints yet')}>
+              {t('Your submissions will appear here once you file a complaint.')}
             </ComplaintEmptyState>
           )}
         </section>
 
         <aside className="card case-side-panel" aria-labelledby="citizen-shortcuts-heading">
-          <h2 id="citizen-shortcuts-heading">Quick links</h2>
+          <h2 id="citizen-shortcuts-heading">{t('Quick links')}</h2>
           <Link to="/citizen/complaints" className="case-side-link">
             <span className="case-icon"><ClipboardList size={18} aria-hidden="true" /></span>
-            My complaints
+            {t('My complaints')}
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
           <Link to="/citizen/notifications" className="case-side-link">
             <span className="case-icon"><Bell size={18} aria-hidden="true" /></span>
-            Notifications
+            {t('Notifications')}
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
         </aside>
